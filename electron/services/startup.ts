@@ -4,6 +4,7 @@ import { promises as fs } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import type { StartupItem } from '../../shared/types';
+import { tr, type Message } from '../../shared/i18n';
 
 interface RunResult {
   ok: boolean;
@@ -125,7 +126,7 @@ interface WinSource {
   prefix: string;
   runKey: string;
   approvedKey: string;
-  location: string;
+  location: Message;
   /** all-users entries live under HKLM, so changing them needs a UAC prompt */
   elevated: boolean;
 }
@@ -215,7 +216,7 @@ async function listWindows(): Promise<StartupItem[]> {
         id,
         name: prettyName(valueName, command),
         command,
-        location: src.location,
+        location: tr(src.location),
         enabled: states.get(valueName.toLowerCase()) ?? true,
         impact: impactOf(valueName, command),
         canToggle,
@@ -227,8 +228,8 @@ async function listWindows(): Promise<StartupItem[]> {
   const appData = process.env.APPDATA ?? path.join(os.homedir(), 'AppData', 'Roaming');
   const programData = process.env.ProgramData ?? 'C:\\ProgramData';
   const folderTail = path.join('Microsoft', 'Windows', 'Start Menu', 'Programs', 'Startup');
-  await listFolder(path.join(appData, folderTail), `HKCU\\${APPROVED}\\StartupFolder`, 'folder', 'Startup folder', false, items);
-  await listFolder(path.join(programData, folderTail), `HKLM\\${APPROVED}\\StartupFolder`, 'folder-all', 'Startup folder (all users)', true, items);
+  await listFolder(path.join(appData, folderTail), `HKCU\\${APPROVED}\\StartupFolder`, 'folder', tr('Startup folder'), false, items);
+  await listFolder(path.join(programData, folderTail), `HKLM\\${APPROVED}\\StartupFolder`, 'folder-all', tr('Startup folder (all users)'), true, items);
   return items;
 }
 
@@ -280,7 +281,7 @@ async function runElevated(file: string, args: string[]): Promise<'done' | 'canc
 async function setWindows(id: string, enabled: boolean): Promise<void> {
   if (winTargets.size === 0) await listWindows();
   const target = winTargets.get(id);
-  if (!target) throw new Error('This item cannot be changed from Cleanly');
+  if (!target) throw new Error(tr('This item cannot be changed from Cleanly'));
   // Same 12-byte value Task Manager writes; deleting it would also mean "enabled".
   const data = (enabled ? '02' : '03') + '0'.repeat(22);
   const args = ['add', target.approvedKey, '/v', target.valueName, '/t', 'REG_BINARY', '/d', data, '/f', ...REG_VIEW];
@@ -293,10 +294,10 @@ async function setWindows(id: string, enabled: boolean): Promise<void> {
   // the registry is the source of truth: whatever the exit codes said, check what is actually stored now
   const now = (await approvedStates(target.approvedKey)).get(target.valueName.toLowerCase()) ?? true;
   if (now === enabled) return;
-  if (outcome === 'cancelled') throw new Error('Permission was not given in the Windows prompt, so nothing changed');
+  if (outcome === 'cancelled') throw new Error(tr('Permission was not given in the Windows prompt, so nothing changed'));
   throw new Error(target.elevated
-    ? 'Windows did not allow the change. Try again and choose Yes in the permission prompt.'
-    : 'Windows did not allow the change');
+    ? tr('Windows did not allow the change. Try again and choose Yes in the permission prompt.')
+    : tr('Windows did not allow the change'));
 }
 
 /* ---------- macOS ---------- */
@@ -400,7 +401,7 @@ async function listMac(): Promise<StartupItem[]> {
   const [loaded, overrides] = await Promise.all([loadedLabels(), disabledOverrides()]);
   const items: StartupItem[] = [];
   await listMacDir(path.join(os.homedir(), 'Library', 'LaunchAgents'), 'user', 'LaunchAgents', false, loaded, overrides, items);
-  await listMacDir('/Library/LaunchAgents', 'system', 'LaunchAgents (all users)', true, loaded, overrides, items);
+  await listMacDir('/Library/LaunchAgents', 'system', tr('LaunchAgents (all users)'), true, loaded, overrides, items);
   return items;
 }
 
@@ -410,7 +411,7 @@ const appleScriptString = (s: string) => `"${s.replace(/\\/g, '\\\\').replace(/"
 async function setMac(id: string, enabled: boolean): Promise<void> {
   if (macTargets.size === 0) await listMac();
   const target = macTargets.get(id);
-  if (!target) throw new Error('This item cannot be changed from Cleanly');
+  if (!target) throw new Error(tr('This item cannot be changed from Cleanly'));
   // LaunchAgents (also the all-users ones) run in each user's GUI domain, not in "system".
   const domain = `gui/${uid()}`;
   const service = `${domain}/${target.label}`;
@@ -420,15 +421,15 @@ async function setMac(id: string, enabled: boolean): Promise<void> {
     await run('/bin/launchctl', enabled ? ['bootstrap', domain, target.plist] : ['bootout', domain, target.plist]);
     return;
   }
-  if (!target.elevated) throw new Error('macOS did not allow this change');
+  if (!target.elevated) throw new Error(tr('macOS did not allow this change'));
   if (!SAFE_LABEL.test(target.label) || !SAFE_PLIST.test(path.basename(target.plist))) {
-    throw new Error('This item cannot be changed from Cleanly');
+    throw new Error(tr('This item cannot be changed from Cleanly'));
   }
   const cmd = enabled
     ? `/bin/launchctl enable ${shQuote(service)} && (/bin/launchctl bootstrap ${shQuote(domain)} ${shQuote(target.plist)} || true)`
     : `/bin/launchctl disable ${shQuote(service)} && (/bin/launchctl bootout ${shQuote(domain)} ${shQuote(target.plist)} || true)`;
   const res = await run('/usr/bin/osascript', ['-e', `do shell script ${appleScriptString(cmd)} with administrator privileges`], 180000);
-  if (!res.ok) throw new Error('macOS did not allow the change');
+  if (!res.ok) throw new Error(tr('macOS did not allow the change'));
 }
 
 /* ---------- Public API ---------- */
@@ -446,9 +447,9 @@ export async function listStartup(): Promise<StartupItem[]> {
 }
 
 export async function setStartup(id: unknown, enabled: unknown): Promise<StartupItem[]> {
-  if (typeof id !== 'string' || id.length > 600 || typeof enabled !== 'boolean') throw new Error('Invalid request');
+  if (typeof id !== 'string' || id.length > 600 || typeof enabled !== 'boolean') throw new Error(tr('Invalid request'));
   if (process.platform === 'win32') await setWindows(id, enabled);
   else if (process.platform === 'darwin') await setMac(id, enabled);
-  else throw new Error('Startup items are not supported on this system');
+  else throw new Error(tr('Startup items are not supported on this system'));
   return listStartup();
 }

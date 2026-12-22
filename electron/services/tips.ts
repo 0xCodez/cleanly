@@ -1,5 +1,6 @@
 import type { TipRequest, TipsProfile } from '../../shared/types';
 import { TIPS_API, TIPS_CREATOR, TIPS_RETURN_URL } from '../config';
+import { tr } from '../../shared/i18n';
 
 const TIMEOUT_MS = 15_000;
 const PROFILE_TTL_MS = 10 * 60_000;
@@ -29,16 +30,16 @@ async function request(url: string, init?: RequestInit): Promise<unknown> {
     res = await fetch(url, { ...init, signal: AbortSignal.timeout(TIMEOUT_MS) });
   } catch (err) {
     const name = err instanceof Error ? err.name : '';
-    if (name === 'TimeoutError' || name === 'AbortError') throw new Error('The tips service took too long to answer. Please try again.');
-    throw new Error('Could not reach the tips service. Check your internet connection.');
+    if (name === 'TimeoutError' || name === 'AbortError') throw new Error(tr('The tips service took too long to answer. Please try again.'));
+    throw new Error(tr('Could not reach the tips service. Check your internet connection.'));
   }
   const body: unknown = await res.json().catch(() => null);
-  if (!res.ok) throw new Error(serverMessage(body) ?? `The tips service returned an error (${res.status}).`);
+  if (!res.ok) throw new Error(serverMessage(body) ?? tr('The tips service returned an error ({status}).', { status: res.status }));
   return body;
 }
 
 function toProfile(body: unknown): TipsProfile {
-  if (!isRecord(body) || !isRecord(body.creator)) throw new Error('The tips service sent an unexpected answer.');
+  if (!isRecord(body) || !isRecord(body.creator)) throw new Error(tr('The tips service sent an unexpected answer.'));
   const c = body.creator;
   const min = Math.max(0, num(c.min, 1));
   const max = Math.max(min, num(c.max, 500));
@@ -77,14 +78,14 @@ function cleanText(v: unknown, max: number): string {
 }
 
 export async function createTipCheckout(req: TipRequest): Promise<{ url: string }> {
-  if (!isRecord(req)) throw new Error('Invalid tip.');
+  if (!isRecord(req)) throw new Error(tr('Invalid tip.'));
   const amount = req.amount;
-  if (typeof amount !== 'number' || !Number.isFinite(amount)) throw new Error('Please choose an amount.');
+  if (typeof amount !== 'number' || !Number.isFinite(amount)) throw new Error(tr('Please choose an amount.'));
 
   const profile = cached?.profile ?? (await getTipsProfile());
   if (amount < profile.min || amount > profile.max) {
     const cur = profile.currency.toUpperCase();
-    throw new Error(`Please choose an amount between ${profile.min} and ${profile.max} ${cur}.`);
+    throw new Error(tr('Please choose an amount between {min} and {max} {cur}.', { min: profile.min, max: profile.max, cur }));
   }
 
   const body = await request(TIPS_API, {
@@ -101,11 +102,11 @@ export async function createTipCheckout(req: TipRequest): Promise<{ url: string 
   });
 
   const url = isRecord(body) ? body.url : null;
-  if (typeof url !== 'string') throw new Error('The tips service did not return a checkout link.');
+  if (typeof url !== 'string') throw new Error(tr('The tips service did not return a checkout link.'));
   try {
     if (new URL(url).protocol !== 'https:') throw new Error();
   } catch {
-    throw new Error('The tips service returned an invalid checkout link.');
+    throw new Error(tr('The tips service returned an invalid checkout link.'));
   }
   return { url };
 }

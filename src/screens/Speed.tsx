@@ -5,12 +5,13 @@ import { Icon } from '../components/Icon';
 import { Empty, ScreenHead, Toggle } from '../components/ui';
 import { useFileIcons } from '../lib/useFileIcons';
 import { useStore } from '../state';
+import { getLanguage, tr, type Message } from '../../shared/i18n';
 import './system.css';
 
-const GROUPS: { impact: StartupItem['impact']; title: string; hint: string }[] = [
-  { impact: 'high', title: 'High impact', hint: 'These slow your start the most' },
-  { impact: 'medium', title: 'Medium impact', hint: 'Noticeable, but lighter' },
-  { impact: 'low', title: 'Low impact', hint: 'Barely felt at login' },
+const GROUPS: { impact: StartupItem['impact']; tag: Message; title: Message; hint: Message }[] = [
+  { impact: 'high', tag: 'High', title: 'High impact', hint: 'These slow your start the most' },
+  { impact: 'medium', tag: 'Medium', title: 'Medium impact', hint: 'Noticeable, but lighter' },
+  { impact: 'low', tag: 'Low', title: 'Low impact', hint: 'Barely felt at login' },
 ];
 
 const ABSOLUTE = /^(?:[a-z]:[\\/]|\\\\|\/)/i;
@@ -40,7 +41,7 @@ export default function Speed() {
       setItems(await api.startupItems());
     } catch (e) {
       setFailed(true);
-      toast(e instanceof Error ? e.message : 'Could not read startup apps', 'err');
+      toast(e instanceof Error ? e.message : tr('Could not read startup apps'), 'err');
     } finally {
       setLoading(false);
     }
@@ -55,9 +56,9 @@ export default function Speed() {
     setPending(item.id);
     try {
       setItems(await api.setStartupItem(item.id, enabled));
-      toast(`${enabled ? 'Turned on' : 'Turned off'} ${item.name} — takes effect next start`);
+      toast(tr(enabled ? 'Turned on {name} — takes effect next start' : 'Turned off {name} — takes effect next start', { name: item.name }));
     } catch (e) {
-      toast(e instanceof Error ? e.message : `Could not change ${item.name}`, 'err');
+      toast(e instanceof Error ? e.message : tr('Could not change {name}', { name: item.name }), 'err');
     } finally {
       setPending(null);
     }
@@ -78,27 +79,27 @@ export default function Speed() {
   const locked = list.filter((i) => !i.canToggle).length;
   const admin = list.filter((i) => i.canToggle && i.needsAdmin).length;
   const off = list.length - enabled.length;
-  const askHint = system?.platform === 'darwin' ? 'macOS will ask for your password' : 'Windows will ask for permission';
+  const askHint = system?.platform === 'darwin' ? tr('macOS will ask for your password') : tr('Windows will ask for permission');
 
   return (
     <div className="screen sy-screen">
-      <ScreenHead title="Speed" sub="Pick which apps launch with your computer. Fewer at login means a quicker, calmer start.">
+      <ScreenHead title={tr('Speed')} sub={tr('Pick which apps launch with your computer. Fewer at login means a quicker, calmer start.')}>
         <button type="button" className="btn small" onClick={() => void load()} disabled={loading}>
           {loading ? <span className="spinner" /> : <Icon name="history" />}
-          Refresh
+          {tr('Refresh')}
         </button>
       </ScreenHead>
 
       {loading && !items ? (
         <div className="card-w sy-center">
           <span className="spinner" />
-          Looking at what starts with your computer
+          {tr('Looking at what starts with your computer')}
         </div>
       ) : failed && !items ? (
         <div className="card-w">
-          <Empty icon="warning" title="Could not read startup apps" text="Something blocked the check. Try again in a moment.">
+          <Empty icon="warning" title={tr('Could not read startup apps')} text={tr('Something blocked the check. Try again in a moment.')}>
             <button type="button" className="btn" onClick={() => void load()}>
-              Try again
+              {tr('Try again')}
             </button>
           </Empty>
         </div>
@@ -112,17 +113,17 @@ export default function Speed() {
                 <span className="glass-ico">
                   <Icon name="gauge" />
                 </span>
-                <b>Startup</b>
+                <b>{tr('Startup')}</b>
               </div>
               <div className="lc-num">
                 <strong>{enabled.length}</strong>
-                <em>of {list.length} on</em>
+                <em>{tr('of {count} on', { count: list.length })}</em>
               </div>
               <div className="lc-sub">
-                {enabled.length === 1 ? '1 app opens' : `${enabled.length} apps open`} when your computer starts
+                {tr('{count} {count|app opens|apps open} when your computer starts', { count: enabled.length })}
               </div>
               <div className="lc-foot">
-                <div className="slider on sy-slider" role="img" aria-label={`${Math.round(share * 100)}% of startup apps are on`}>
+                <div className="slider on sy-slider" role="img" aria-label={tr('{count}% of startup apps are on', { count: Math.round(share * 100) })}>
                   <span className="fill" style={{ width: `calc((100% - 10px) * ${Math.max(share, 0.04)})` }} />
                   <span className="knob" style={{ left: `calc((100% - 36px) * ${share} + 2px)` }} />
                 </div>
@@ -131,30 +132,30 @@ export default function Speed() {
 
             <section className="card-w panel">
               <div className="sy-sec-head">
-                <h2>At a glance</h2>
+                <h2>{tr('At a glance')}</h2>
               </div>
               <p className="sy-note" style={{ margin: 0 }}>
-                Turning an app off only stops it from launching at login. Nothing is uninstalled, and you can switch it back on any time.
-                {admin > 0 && ' Items marked Admin are system-wide, so you will be asked for permission first.'}
+                {tr('Turning an app off only stops it from launching at login. Nothing is uninstalled, and you can switch it back on any time.')}
+                {admin > 0 && tr(' Items marked Admin are system-wide, so you will be asked for permission first.')}
               </p>
               <div className="sy-stats">
                 <div className={`sy-stat${heavyOn ? ' hot' : ''}`}>
                   <strong>{heavyOn}</strong>
-                  <span>heavy apps on</span>
+                  <span>{tr('heavy apps on')}</span>
                 </div>
                 <div className="sy-stat">
                   <strong>{off}</strong>
-                  <span>turned off</span>
+                  <span>{tr('turned off')}</span>
                 </div>
                 {locked > 0 || admin === 0 ? (
                   <div className="sy-stat">
                     <strong>{locked}</strong>
-                    <span>locked by the system</span>
+                    <span>{tr('locked by the system')}</span>
                   </div>
                 ) : (
                   <div className="sy-stat">
                     <strong>{admin}</strong>
-                    <span>need admin rights</span>
+                    <span>{tr('need admin rights')}</span>
                   </div>
                 )}
               </div>
@@ -163,7 +164,7 @@ export default function Speed() {
 
           {list.length === 0 ? (
             <div className="card-w">
-              <Empty icon="power" title="Nothing starts with your computer" text="Your login is already as light as it gets." />
+              <Empty icon="power" title={tr('Nothing starts with your computer')} text={tr('Your login is already as light as it gets.')} />
             </div>
           ) : (
             <div className="sy-stagger sy-groups">
@@ -173,11 +174,11 @@ export default function Speed() {
                 return (
                   <section key={g.impact} className="card-w panel">
                     <div className="sy-sec-head">
-                      <h2>{g.title}</h2>
-                      <span className={`tag ${g.impact}`}>{g.impact[0].toUpperCase() + g.impact.slice(1)}</span>
+                      <h2>{tr(g.title)}</h2>
+                      <span className={`tag ${g.impact}`}>{tr(g.tag)}</span>
                       <span className="grow" />
                       <span className="sy-count">
-                        {rows.filter((r) => r.enabled).length} of {rows.length} on · {g.hint}
+                        {tr('{count} of {count2} on · {hint}', { count: rows.filter((r) => r.enabled).length, count2: rows.length, hint: tr(g.hint) })}
                       </span>
                     </div>
                     <div className="list">
@@ -203,34 +204,34 @@ export default function Speed() {
                                 {asks && (
                                   <span className="sy-admin" title={askHint}>
                                     <Icon name="shield" />
-                                    Admin
+                                    {tr('Admin')}
                                   </span>
                                 )}
                               </div>
                               <div className="sub sy-cmd" title={item.command}>
-                                {item.command || 'No command recorded'}
+                                {item.command || tr('No command recorded')}
                               </div>
-                              {asks && <div className={`sub sy-ask${busy ? ' on' : ''}`}>{busy ? 'Waiting for your permission…' : askHint}</div>}
+                              {asks && <div className={`sub sy-ask${busy ? ' on' : ''}`}>{busy ? tr('Waiting for your permission…') : askHint}</div>}
                             </div>
                             <span className="sy-loc">{item.location}</span>
                             {item.canToggle ? (
                               busy ? (
-                                <span className="sy-pending" role="status" aria-label={`Changing ${item.name}`}>
+                                <span className="sy-pending" role="status" aria-label={tr('Changing {name}', { name: item.name })}>
                                   <span className="spinner" />
                                 </span>
                               ) : (
                                 <span title={asks ? askHint : undefined} className="sy-switch">
                                   <Toggle
                                     checked={item.enabled}
-                                    label={`Start ${item.name} at login${asks ? ` (${askHint.toLowerCase()})` : ''}`}
+                                    label={asks ? tr('Start {name} at login ({hint})', { name: item.name, hint: getLanguage() === 'en' ? askHint.toLowerCase() : askHint }) : tr('Start {name} at login', { name: item.name })}
                                     onChange={(v) => void toggle(item, v)}
                                   />
                                 </span>
                               )
                             ) : (
-                              <span className="sy-lock" title="This item is controlled by your system or an administrator policy and cannot be changed here">
+                              <span className="sy-lock" title={tr('This item is controlled by your system or an administrator policy and cannot be changed here')}>
                                 <Icon name="lock" />
-                                Managed by the system
+                                {tr('Managed by the system')}
                               </span>
                             )}
                           </div>

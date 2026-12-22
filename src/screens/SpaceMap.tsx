@@ -7,6 +7,7 @@ import { Empty, Progress, ScreenHead, Segmented } from '../components/ui';
 import { formatBytes, shortPath, splitBytes } from '../lib/format';
 import { useFileIcons } from '../lib/useFileIcons';
 import { driveName, useStore } from '../state';
+import { tr } from '../../shared/i18n';
 import './files.css';
 
 const MAX_BUBBLES = 12;
@@ -34,7 +35,7 @@ export default function SpaceMap() {
   const [focus, setFocus] = useState<string | null>(null);
 
   const sources = useMemo<Source[]>(
-    () => [{ key: HOME_SRC, label: 'Home' }, ...(disks ?? []).map((d) => ({ key: d.mount, label: driveName(d), disk: d }))],
+    () => [{ key: HOME_SRC, label: tr('Home') }, ...(disks ?? []).map((d) => ({ key: d.mount, label: driveName(d), disk: d }))],
     [disks],
   );
   // a drive that went away falls back to home
@@ -72,7 +73,7 @@ export default function SpaceMap() {
       badge: c.reclaimable >= HINT_MIN ? `−${formatBytes(c.reclaimable)}` : undefined,
     }));
     const rest = kids.slice(MAX_BUBBLES);
-    if (rest.length) top.push({ id: REST_ID, name: `${rest.length} more`, size: rest.reduce((s, c) => s + c.size, 0), icon: 'more' });
+    if (rest.length) top.push({ id: REST_ID, name: tr('{count} more', { count: rest.length }), size: rest.reduce((s, c) => s + c.size, 0), icon: 'more' });
     return top;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [kids, iconSig]);
@@ -110,7 +111,7 @@ export default function SpaceMap() {
   };
 
   const reveal = (path: string) => {
-    api.revealPath(path).catch((e: unknown) => toast(e instanceof Error ? e.message : 'Could not open that folder', 'err'));
+    api.revealPath(path).catch((e: unknown) => toast(e instanceof Error ? e.message : tr('Could not open that folder'), 'err'));
   };
 
   useEffect(() => {
@@ -120,15 +121,15 @@ export default function SpaceMap() {
 
   const loading = busy || (!root && scanning);
   const total = splitBytes(current?.size ?? 0);
-  const rootLabel = source.disk ? source.label : tree?.name || 'Home';
-  const where = source.disk ? `drive ${source.label}` : 'your home folder';
+  const rootLabel = source.disk ? source.label : tree?.name || tr('Home');
+  const where = source.disk ? tr('drive {label}', { label: source.label }) : tr('your home folder');
 
   return (
     <div className="screen">
-      <ScreenHead title="Space Map" sub="See what fills your disk. Bigger bubble, more space. Tap one to look inside, or give it a push.">
+      <ScreenHead title={tr('Space Map')} sub={tr('See what fills your disk. Bigger bubble, more space. Tap one to look inside, or give it a push.')}>
         {current && (
           <div className="fx-stat">
-            <span>{trail.length ? 'This folder' : `Mapped · ${source.label}`}</span>
+            <span>{trail.length ? tr('This folder') : tr('Mapped · {label}', { label: source.label })}</span>
             <div className="fx-big">
               {total.value}
               <small>{total.unit}</small>
@@ -137,13 +138,13 @@ export default function SpaceMap() {
         )}
         <button type="button" className="btn small" onClick={() => void rescan()} disabled={busy}>
           {busy ? <span className="spinner" /> : <Icon name="scan" />}
-          {busy ? 'Mapping' : 'Rescan'}
+          {busy ? tr('Mapping') : tr('Rescan')}
         </button>
       </ScreenHead>
 
       {sources.length > 1 && (
         <div className="fx-source rise" style={{ animationDelay: '0.03s' }}>
-          <Segmented<string> label="What to map" value={source.key} onChange={pick} options={sources.map((s) => ({ value: s.key, label: s.label }))} />
+          <Segmented<string> label={tr('What to map')} value={source.key} onChange={pick} options={sources.map((s) => ({ value: s.key, label: s.label }))} />
           <SourceNote source={source} home={home} />
         </div>
       )}
@@ -155,21 +156,21 @@ export default function SpaceMap() {
               <span className="orb">
                 <Icon name="bubbles" />
               </span>
-              <h3>{source.disk ? `Measuring ${source.label}` : 'Measuring your folders'}</h3>
-              <p>{prog?.phase ?? (source.disk ? `Walking through every folder on ${where}. A full drive can take a few minutes.` : 'Walking through your home folder. Big drives take a minute.')}</p>
+              <h3>{source.disk ? tr('Measuring {label}', { label: source.label }) : tr('Measuring your folders')}</h3>
+              <p>{prog?.phase ?? (source.disk ? tr('Walking through every folder on {where}. A full drive can take a few minutes.', { where }) : tr('Walking through your home folder. Big drives take a minute.'))}</p>
               <Progress value={prog && prog.total > 0 ? prog.done / prog.total : undefined} />
               {prog?.current && <div className="cur">{shortPath(prog.current, home)}</div>}
             </div>
           ) : failed ? (
-            <Empty icon="warning" title={`Couldn't map ${source.disk ? source.label : 'your folders'}`} text="Something got in the way. Give it another try.">
+            <Empty icon="warning" title={source.disk ? tr("Couldn't map {label}", { label: source.label }) : tr("Couldn't map your folders")} text={tr('Something got in the way. Give it another try.')}>
               <button type="button" className="btn primary" onClick={() => void rescan()}>
-                Try again
+                {tr('Try again')}
               </button>
             </Empty>
           ) : (
-            <Empty icon="bubbles" title="No map yet" text={`Measure ${where} to see where the space goes.`}>
+            <Empty icon="bubbles" title={tr('No map yet')} text={tr('Measure {where} to see where the space goes.', { where })}>
               <button type="button" className="btn primary" onClick={() => void rescan()}>
-                <Icon name="scan" /> {source.disk ? `Map ${source.label}` : 'Map my disk'}
+                <Icon name="scan" /> {source.disk ? tr('Map {label}', { label: source.label }) : tr('Map my disk')}
               </button>
             </Empty>
           )}
@@ -178,9 +179,9 @@ export default function SpaceMap() {
 
       {tree && current && (
         <div className="fx-map">
-          <section className="card-w fx-stage rise" style={{ animationDelay: '0.06s' }} aria-label="Space map">
+          <section className="card-w fx-stage rise" style={{ animationDelay: '0.06s' }} aria-label={tr('Space map')}>
             <div className="fx-stage-head">
-              <nav className="fx-crumbs" aria-label="Folder path">
+              <nav className="fx-crumbs" aria-label={tr('Folder path')}>
                 {[tree, ...trail].map((n, i, all) => (
                   <span key={i} style={{ display: 'contents' }}>
                     {i > 0 && <span className="sep">/</span>}
@@ -200,35 +201,35 @@ export default function SpaceMap() {
               <span className="grow" />
               {trail.length > 0 && (
                 <button type="button" className="btn small ghost" onClick={() => setTrail(trail.slice(0, -1))}>
-                  <Icon name="arrow" style={{ transform: 'rotate(180deg)' }} /> Up
+                  <Icon name="arrow" style={{ transform: 'rotate(180deg)' }} /> {tr('Up')}
                 </button>
               )}
             </div>
             {bubbles.length ? (
               <Bubbles items={bubbles} onSelect={onBubble} selectedId={focus ?? undefined} />
             ) : (
-              <Empty icon="folder" title="Nothing big in here" text="This folder is empty or only holds tiny files." />
+              <Empty icon="folder" title={tr('Nothing big in here')} text={tr('This folder is empty or only holds tiny files.')} />
             )}
             <div className="fx-stage-foot">
               <i />
-              <span>Badge: something here can be cleaned</span>
+              <span>{tr('Badge: something here can be cleaned')}</span>
               <span className="grow" />
               {busy && (
                 <>
                   <span className="spinner" style={{ width: 14, height: 14 }} />
-                  <span>Updating</span>
+                  <span>{tr('Updating')}</span>
                 </>
               )}
             </div>
           </section>
 
-          <aside className="card-w fx-side rise" style={{ animationDelay: '0.12s' }} aria-label="Folder contents">
+          <aside className="card-w fx-side rise" style={{ animationDelay: '0.12s' }} aria-label={tr('Folder contents')}>
             <div className="fx-side-head">
               <div className="grow">
                 <h2>{current === tree ? rootLabel : current.name}</h2>
                 <p title={current.path}>{shortPath(current.path, home)}</p>
               </div>
-              <button type="button" className="icon-btn" title="Show in folder" aria-label="Show in folder" onClick={() => reveal(current.path)}>
+              <button type="button" className="icon-btn" title={tr('Show in folder')} aria-label={tr('Show in folder')} onClick={() => reveal(current.path)}>
                 <Icon name="reveal" />
               </button>
             </div>
@@ -236,15 +237,15 @@ export default function SpaceMap() {
               <div className="fx-hint">
                 <Icon name="spark" />
                 <span className="grow">
-                  About <b>{formatBytes(current.reclaimable)}</b> here looks reclaimable: caches and old downloads.
+                  {tr('About##reclaimable')} <b>{formatBytes(current.reclaimable)}</b> {tr('here looks reclaimable: caches and old downloads.')}
                 </span>
                 <button type="button" className="btn small" onClick={() => go('cleanup')}>
-                  Review
+                  {tr('Review')}
                 </button>
               </div>
             )}
             {kids.length === 0 ? (
-              <Empty icon="folder" title="Empty folder" />
+              <Empty icon="folder" title={tr('Empty folder')} />
             ) : (
               <div className="list fx-list">
                 {kids.slice(0, 80).map((c) => {
@@ -278,7 +279,7 @@ export default function SpaceMap() {
                       <div className="grow">
                         <div className="title">{c.name}</div>
                         {c.reclaimable >= HINT_MIN ? (
-                          <div className="sub">{formatBytes(c.reclaimable)} can go</div>
+                          <div className="sub">{tr('{size} can go', { size: formatBytes(c.reclaimable) })}</div>
                         ) : (
                           <div className="fx-share">
                             <i style={{ width: `${share}%` }} />
@@ -289,8 +290,8 @@ export default function SpaceMap() {
                       <button
                         type="button"
                         className="icon-btn"
-                        title="Show in folder"
-                        aria-label={`Show ${c.name} in folder`}
+                        title={tr('Show in folder')}
+                        aria-label={tr('Show {name} in folder', { name: c.name })}
                         onClick={(e) => {
                           e.stopPropagation();
                           reveal(c.path);
@@ -301,7 +302,7 @@ export default function SpaceMap() {
                     </div>
                   );
                 })}
-                {kids.length > 80 && <div className="row sub muted">and {kids.length - 80} smaller items</div>}
+                {kids.length > 80 && <div className="row sub muted">{tr('and {count} smaller items', { count: kids.length - 80 })}</div>}
               </div>
             )}
           </aside>
@@ -313,14 +314,15 @@ export default function SpaceMap() {
 
 function SourceNote({ source, home }: { source: Source; home?: string }) {
   const d = source.disk;
-  if (!d) return <span className="fx-source-note">{home ? `Your home folder · ${shortPath(home)}` : 'Your home folder'}</span>;
+  if (!d) return <span className="fx-source-note">{home ? tr('Your home folder · {path}', { path: shortPath(home) }) : tr('Your home folder')}</span>;
   const pct = d.total > 0 ? Math.min(100, (d.used / d.total) * 100) : 0;
   return (
-    <span className="fx-source-note" title={`${d.label}: ${formatBytes(d.free)} free`}>
+    <span className="fx-source-note" title={tr('{label}: {size} free', { label: d.label, size: formatBytes(d.free) })}>
       <span className="bar" aria-hidden="true">
         <span className="used" style={{ width: `${pct}%` }} />
       </span>
-      {formatBytes(d.used)} of {formatBytes(d.total)} used{d.system ? ' · system drive' : ''}
+      {tr('{used} of {total} used', { used: formatBytes(d.used), total: formatBytes(d.total) })}
+      {d.system ? ' · system drive' : ''}
     </span>
   );
 }

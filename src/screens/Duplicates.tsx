@@ -6,6 +6,7 @@ import { Empty, Progress, ScreenHead } from '../components/ui';
 import { formatBytes, formatDate, shortPath, splitBytes, sum } from '../lib/format';
 import { useFileIcons } from '../lib/useFileIcons';
 import { driveOf, useStore } from '../state';
+import { tr } from '../../shared/i18n';
 import './files.css';
 
 const PAGE = 30;
@@ -76,7 +77,7 @@ export default function Duplicates() {
         setLimit(PAGE);
       } catch (e) {
         setFailed(true);
-        toast(e instanceof Error ? e.message : 'Could not compare files', 'err');
+        toast(e instanceof Error ? e.message : tr('Could not compare files'), 'err');
       } finally {
         setLoading(false);
       }
@@ -106,7 +107,7 @@ export default function Duplicates() {
     });
 
   const reveal = (path: string) => {
-    api.revealPath(path).catch((e: unknown) => toast(e instanceof Error ? e.message : 'Could not show that file', 'err'));
+    api.revealPath(path).catch((e: unknown) => toast(e instanceof Error ? e.message : tr('Could not show that file'), 'err'));
   };
 
   const trash = async () => {
@@ -116,8 +117,8 @@ export default function Duplicates() {
     try {
       const result = await api.trashPaths(paths);
       const moved = result.removed;
-      const note = result.failed > 0 ? ` · ${result.failed} could not be moved` : '';
-      toast(`Moved ${moved} ${moved === 1 ? 'copy' : 'copies'} (${formatBytes(result.freed)}) to Trash${note}`, result.failed && !moved ? 'err' : 'ok');
+      const note = result.failed > 0 ? tr(' · {failed} could not be moved', { failed: result.failed }) : '';
+      toast(tr('Moved {count} {count|copy|copies} ({size}) to Trash', { count: moved, size: formatBytes(result.freed) }) + note, result.failed && !moved ? 'err' : 'ok');
       if (result.failed > 0) {
         await load(true);
       } else {
@@ -130,7 +131,7 @@ export default function Duplicates() {
       }
       void refreshDisk();
     } catch (e) {
-      toast(e instanceof Error ? e.message : 'Could not move copies to Trash', 'err');
+      toast(e instanceof Error ? e.message : tr('Could not move copies to Trash'), 'err');
     } finally {
       setTrashing(false);
     }
@@ -144,10 +145,10 @@ export default function Duplicates() {
 
   return (
     <div className="screen">
-      <ScreenHead title="Duplicates" sub="Identical files, matched by content, not by name. We keep the newest copy and move the rest to the Trash.">
+      <ScreenHead title={tr('Duplicates')} sub={tr('Identical files, matched by content, not by name. We keep the newest copy and move the rest to the Trash.')}>
         {groups && groups.length > 0 && (
           <div className="fx-stat">
-            <span>Wasted</span>
+            <span>{tr('Wasted')}</span>
             <div className="fx-big">
               {total.value}
               <small>{total.unit}</small>
@@ -156,16 +157,16 @@ export default function Duplicates() {
         )}
         <button type="button" className="btn small" onClick={() => void load(true)} disabled={loading || trashing}>
           {loading ? <span className="spinner" /> : <Icon name="scan" />}
-          {loading ? 'Comparing' : 'Rescan'}
+          {loading ? tr('Comparing') : tr('Rescan')}
         </button>
       </ScreenHead>
 
       {!groups && (
         <section className="card-w rise">
           {failed ? (
-            <Empty icon="warning" title="Comparison didn't finish" text="Something got in the way. Give it another try.">
+            <Empty icon="warning" title={tr("Comparison didn't finish")} text={tr('Something got in the way. Give it another try.')}>
               <button type="button" className="btn primary" onClick={() => void load(true)}>
-                Try again
+                {tr('Try again')}
               </button>
             </Empty>
           ) : (
@@ -173,8 +174,8 @@ export default function Duplicates() {
               <span className="orb">
                 <Icon name="dupes" />
               </span>
-              <h3>Comparing your files</h3>
-              <p>{prog?.phase ? `${prog.phase}. ` : ''}We check contents byte by byte, so this can take a minute or two. Feel free to look around meanwhile.</p>
+              <h3>{tr('Comparing your files')}</h3>
+              <p>{prog?.phase ? tr('{phase}. ##sentence', { phase: prog.phase }) : ''}{tr('We check contents byte by byte, so this can take a minute or two. Feel free to look around meanwhile.')}</p>
               <Progress value={prog && prog.total > 0 ? prog.done / prog.total : undefined} />
               {prog?.current && <div className="cur">{shortPath(prog.current, home)}</div>}
             </div>
@@ -184,7 +185,7 @@ export default function Duplicates() {
 
       {groups && groups.length === 0 && (
         <section className="card-w rise">
-          <Empty icon="check" title="No duplicates" text="Every file here is one of a kind. Nice and tidy." />
+          <Empty icon="check" title={tr('No duplicates')} text={tr('Every file here is one of a kind. Nice and tidy.')} />
         </section>
       )}
 
@@ -194,7 +195,7 @@ export default function Duplicates() {
             <section className="card-w">
               <div className="fx-strip">
                 <span className="spinner" />
-                <span>{prog?.phase ?? 'Comparing again'}</span>
+                <span>{prog?.phase ?? tr('Comparing again')}</span>
                 <Progress value={prog && prog.total > 0 ? prog.done / prog.total : undefined} />
               </div>
             </section>
@@ -214,7 +215,7 @@ export default function Duplicates() {
                       checked={!off}
                       disabled={trashing}
                       onChange={() => toggleGroup(g.hash)}
-                      aria-label={`Include ${name}`}
+                      aria-label={tr('Include {name}', { name })}
                     />
                     {icons[g.files[0].path] ? (
                       <span className="chip-ico real">
@@ -230,15 +231,15 @@ export default function Duplicates() {
                         {name}
                       </div>
                       <div className="sub">
-                        {g.files.length} copies · {formatBytes(g.size)} each
+                        {tr('{count} copies · {size} each', { count: g.files.length, size: formatBytes(g.size) })}
                       </div>
                     </div>
                     <div className="fx-wasted">
                       <b>{formatBytes(wasted(g))}</b>
-                      <span>wasted</span>
+                      <span>{tr('wasted')}</span>
                     </div>
                   </div>
-                  <div className="list fx-copies" role="radiogroup" aria-label={`Copy of ${name} to keep`}>
+                  <div className="list fx-copies" role="radiogroup" aria-label={tr('Copy of {name} to keep', { name })}>
                     {g.files.map((f) => {
                       const kept = f.path === keeper;
                       const drive = driveOf(f.path, home, disks);
@@ -251,7 +252,7 @@ export default function Duplicates() {
                             checked={kept}
                             disabled={trashing}
                             onChange={() => setKeep((k) => ({ ...k, [g.hash]: f.path }))}
-                            aria-label="Keep this one"
+                            aria-label={tr('Keep this one')}
                           />
                           <div className="grow">
                             <div className="title" title={f.path}>
@@ -265,16 +266,16 @@ export default function Duplicates() {
                               )}
                             </div>
                             <div className="sub">
-                              Modified {formatDate(f.modified)}
-                              {f.path === newest && ' · newest'}
+                              {tr('Modified {date}', { date: formatDate(f.modified) })}
+                              {f.path === newest && tr(' · newest')}
                             </div>
                           </div>
-                          <span className={`fx-fate ${kept ? 'keep' : 'trash'}`}>{kept ? 'Keep' : off ? 'Leave' : 'To Trash'}</span>
+                          <span className={`fx-fate ${kept ? 'keep' : 'trash'}`}>{kept ? tr('Keep') : off ? tr('Leave') : tr('To Trash')}</span>
                           <button
                             type="button"
                             className="icon-btn"
-                            title="Show in folder"
-                            aria-label="Show in folder"
+                            title={tr('Show in folder')}
+                            aria-label={tr('Show in folder')}
                             onClick={(e) => {
                               e.preventDefault();
                               reveal(f.path);
@@ -291,28 +292,28 @@ export default function Duplicates() {
             })}
             {groups.length > limit && (
               <button type="button" className="btn fx-more" onClick={() => setLimit((l) => l + PAGE)}>
-                Show {Math.min(PAGE, groups.length - limit)} more of {groups.length - limit}
+                {tr('Show {count} more of {count2}', { count: Math.min(PAGE, groups.length - limit), count2: groups.length - limit })}
               </button>
             )}
           </div>
 
           {n > 0 &&
             (confirming ? (
-              <div className="fx-dock" role="alertdialog" aria-label="Confirm move to Trash">
+              <div className="fx-dock" role="alertdialog" aria-label={tr('Confirm move to Trash')}>
                 <span className="chip-ico">
                   <Icon name="trash" />
                 </span>
                 <div className="grow">
                   <div className="fx-dock-q">
-                    Move {n} {n === 1 ? 'copy' : 'copies'} ({formatBytes(trashSize)}) to Trash?
+                    {tr('Move {count} {count|copy|copies} ({size}) to Trash?', { count: n, size: formatBytes(trashSize) })}
                   </div>
-                  <div className="fx-dock-note">One copy of each file stays where it is. You can restore the rest from the Trash.</div>
+                  <div className="fx-dock-note">{tr('One copy of each file stays where it is. You can restore the rest from the Trash.')}</div>
                 </div>
                 <button type="button" className="btn ghost" onClick={() => setConfirming(false)}>
-                  Cancel
+                  {tr('Cancel')}
                 </button>
                 <button type="button" className="btn primary" onClick={() => void trash()} autoFocus>
-                  Move to Trash
+                  {tr('Move to Trash')}
                 </button>
               </div>
             ) : (
@@ -320,10 +321,10 @@ export default function Duplicates() {
                 <div className="grow">
                   <div className="fx-dock-num">
                     {sel.value}
-                    <small>{sel.unit} selected</small>
+                    <small>{tr('{unit} selected', { unit: sel.unit })}</small>
                   </div>
                   <div className="fx-dock-sub">
-                    {groups.length - skip.size} of {groups.length} groups · keeping one copy of each
+                    {tr('{count} of {count2} groups · keeping one copy of each', { count: groups.length - skip.size, count2: groups.length })}
                   </div>
                 </div>
                 <button
@@ -333,7 +334,7 @@ export default function Duplicates() {
                   onClick={() => (settings?.confirmBeforeClean === false ? void trash() : setConfirming(true))}
                 >
                   {trashing ? <span className="spinner" /> : <Icon name="trash" />}
-                  {trashing ? 'Moving' : `Move ${n} ${n === 1 ? 'copy' : 'copies'} to Trash`}
+                  {trashing ? tr('Moving') : tr('Move {count} {count|copy|copies} to Trash', { count: n })}
                 </button>
               </div>
             ))}

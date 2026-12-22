@@ -6,12 +6,13 @@ import { Empty, Progress, ScreenHead, Segmented } from '../components/ui';
 import { formatBytes, shortPath, splitBytes, sum, timeAgo } from '../lib/format';
 import { useFileIcons } from '../lib/useFileIcons';
 import { driveOf, useStore } from '../state';
+import { tr, type Message } from '../../shared/i18n';
 import './files.css';
 
 type Filter = 'all' | 'video' | 'archive' | 'disk-image' | 'installer' | 'other';
 type Sort = 'size' | 'oldest';
 
-const FILTERS: { id: Filter; label: string }[] = [
+const FILTERS: { id: Filter; label: Message }[] = [
   { id: 'all', label: 'All' },
   { id: 'video', label: 'Videos' },
   { id: 'archive', label: 'Archives' },
@@ -90,7 +91,7 @@ export default function LargeFiles() {
         setSelected(new Set());
       } catch (e) {
         setFailed(true);
-        toast(e instanceof Error ? e.message : 'Could not look for large files', 'err');
+        toast(e instanceof Error ? e.message : tr('Could not look for large files'), 'err');
       } finally {
         setLoading(false);
       }
@@ -143,7 +144,7 @@ export default function LargeFiles() {
     });
 
   const reveal = (path: string) => {
-    api.revealPath(path).catch((e: unknown) => toast(e instanceof Error ? e.message : 'Could not show that file', 'err'));
+    api.revealPath(path).catch((e: unknown) => toast(e instanceof Error ? e.message : tr('Could not show that file'), 'err'));
   };
 
   const trash = async () => {
@@ -153,8 +154,8 @@ export default function LargeFiles() {
     try {
       const result = await api.trashPaths(paths);
       const moved = result.removed;
-      const note = result.failed > 0 ? ` · ${result.failed} could not be moved` : '';
-      toast(`Moved ${moved} ${moved === 1 ? 'file' : 'files'} (${formatBytes(result.freed)}) to Trash${note}`, result.failed && !moved ? 'err' : 'ok');
+      const note = result.failed > 0 ? tr(' · {failed} could not be moved', { failed: result.failed }) : '';
+      toast(tr('Moved {count} {count|file|files} ({size}) to Trash', { count: moved, size: formatBytes(result.freed) }) + note, result.failed && !moved ? 'err' : 'ok');
       if (result.failed > 0) {
         await load(true);
       } else {
@@ -166,7 +167,7 @@ export default function LargeFiles() {
       }
       void refreshDisk();
     } catch (e) {
-      toast(e instanceof Error ? e.message : 'Could not move files to Trash', 'err');
+      toast(e instanceof Error ? e.message : tr('Could not move files to Trash'), 'err');
     } finally {
       setTrashing(false);
     }
@@ -177,12 +178,17 @@ export default function LargeFiles() {
   return (
     <div className="screen">
       <ScreenHead
-        title="Large Files"
-        sub={`Files over ${settings ? formatBytes(settings.largeFileMinMb * MB) : '…'} that you may have forgotten${otherDrives ? ', on every drive' : ''}. Anything you remove goes to the Trash.`}
+        title={tr('Large Files')}
+        sub={tr(
+          otherDrives
+            ? 'Files over {size} that you may have forgotten, on every drive. Anything you remove goes to the Trash.'
+            : 'Files over {size} that you may have forgotten. Anything you remove goes to the Trash.',
+          { size: settings ? formatBytes(settings.largeFileMinMb * MB) : '…' },
+        )}
       >
         {files && files.length > 0 && (
           <div className="fx-stat">
-            <span>{files.length} files</span>
+            <span>{tr('{count} files', { count: files.length })}</span>
             <div className="fx-big">
               {total.value}
               <small>{total.unit}</small>
@@ -191,16 +197,16 @@ export default function LargeFiles() {
         )}
         <button type="button" className="btn small" onClick={() => void load(true)} disabled={loading || trashing || min === null}>
           {loading ? <span className="spinner" /> : <Icon name="scan" />}
-          {loading ? 'Searching' : 'Rescan'}
+          {loading ? tr('Searching') : tr('Rescan')}
         </button>
       </ScreenHead>
 
       {!files && (
         <section className="card-w rise">
           {failed ? (
-            <Empty icon="warning" title="Search didn't finish" text="Something got in the way. Give it another try.">
+            <Empty icon="warning" title={tr("Search didn't finish")} text={tr('Something got in the way. Give it another try.')}>
               <button type="button" className="btn primary" onClick={() => void load(true)}>
-                Try again
+                {tr('Try again')}
               </button>
             </Empty>
           ) : (
@@ -208,8 +214,8 @@ export default function LargeFiles() {
               <span className="orb">
                 <Icon name="file" />
               </span>
-              <h3>Looking for big files</h3>
-              <p>{prog?.phase ?? (otherDrives ? 'Checking your home folder and your other drives.' : 'Checking Downloads, Desktop, Documents, Movies and more.')}</p>
+              <h3>{tr('Looking for big files')}</h3>
+              <p>{prog?.phase ?? (otherDrives ? tr('Checking your home folder and your other drives.') : tr('Checking Downloads, Desktop, Documents, Movies and more.'))}</p>
               <Progress value={prog && prog.total > 0 ? prog.done / prog.total : undefined} />
               {prog?.current && <div className="cur">{shortPath(prog.current, home)}</div>}
             </div>
@@ -219,7 +225,7 @@ export default function LargeFiles() {
 
       {files && files.length === 0 && (
         <section className="card-w rise">
-          <Empty icon="check" title="No large files" text="Nothing above your size limit. You can lower it in Settings." />
+          <Empty icon="check" title={tr('No large files')} text={tr('Nothing above your size limit. You can lower it in Settings.')} />
         </section>
       )}
 
@@ -235,18 +241,18 @@ export default function LargeFiles() {
                 disabled={f.id !== 'all' && counts[f.id] === 0}
                 onClick={() => setFilter(f.id)}
               >
-                {f.label}
+                {tr(f.label)}
                 <i>{counts[f.id]}</i>
               </button>
             ))}
             <span className="grow" />
             <Segmented<Sort>
-              label="Sort files"
+              label={tr('Sort files')}
               value={sort}
               onChange={setSort}
               options={[
-                { value: 'size', label: 'Size' },
-                { value: 'oldest', label: 'Oldest' },
+                { value: 'size', label: tr('Size') },
+                { value: 'oldest', label: tr('Oldest') },
               ]}
             />
           </div>
@@ -255,22 +261,22 @@ export default function LargeFiles() {
             {loading && (
               <div className="fx-strip">
                 <span className="spinner" />
-                <span>{prog?.phase ?? 'Searching again'}</span>
+                <span>{prog?.phase ?? tr('Searching again')}</span>
                 <Progress value={prog && prog.total > 0 ? prog.done / prog.total : undefined} />
               </div>
             )}
             <div className="fx-panel-head">
-              <h2>{FILTERS.find((f) => f.id === filter)?.label}</h2>
+              <h2>{tr(FILTERS.find((f) => f.id === filter)?.label ?? 'All')}</h2>
               <span className="fx-count">
                 {shown.length} · {formatBytes(sum(shown.map((f) => f.size)))}
               </span>
               <span className="grow" />
               <button type="button" className="fx-link" onClick={toggleShown} disabled={!shown.length || trashing}>
-                {shownAllOn ? 'Select none' : 'Select all'}
+                {shownAllOn ? tr('Select none') : tr('Select all')}
               </button>
             </div>
             {shown.length === 0 ? (
-              <Empty icon="search" title="Nothing in this group" />
+              <Empty icon="search" title={tr('Nothing in this group')} />
             ) : (
               <div className="list fx-list">
                 {shown.map((f) => {
@@ -305,14 +311,14 @@ export default function LargeFiles() {
                         </div>
                       </div>
                       <span className="fx-meta">
-                        {opened ? 'last opened' : 'changed'} {timeAgo(lastUsed(f))}
+                        {tr(opened ? 'last opened {time}' : 'changed {time}', { time: timeAgo(lastUsed(f)) })}
                       </span>
                       <span className="size">{formatBytes(f.size)}</span>
                       <button
                         type="button"
                         className="icon-btn"
-                        title="Show in folder"
-                        aria-label={`Show ${f.name} in folder`}
+                        title={tr('Show in folder')}
+                        aria-label={tr('Show {name} in folder', { name: f.name })}
                         onClick={(e) => {
                           e.preventDefault();
                           reveal(f.path);
@@ -329,21 +335,21 @@ export default function LargeFiles() {
 
           {chosen.length > 0 &&
             (confirming ? (
-              <div className="fx-dock" role="alertdialog" aria-label="Confirm move to Trash">
+              <div className="fx-dock" role="alertdialog" aria-label={tr('Confirm move to Trash')}>
                 <span className="chip-ico">
                   <Icon name="trash" />
                 </span>
                 <div className="grow">
                   <div className="fx-dock-q">
-                    Move {chosen.length} {chosen.length === 1 ? 'file' : 'files'} ({formatBytes(chosenSize)}) to Trash?
+                    {tr('Move {count} {count|file|files} ({size}) to Trash?', { count: chosen.length, size: formatBytes(chosenSize) })}
                   </div>
-                  <div className="fx-dock-note">You can restore them from the Trash until you empty it.</div>
+                  <div className="fx-dock-note">{tr('You can restore them from the Trash until you empty it.')}</div>
                 </div>
                 <button type="button" className="btn ghost" onClick={() => setConfirming(false)}>
-                  Cancel
+                  {tr('Cancel')}
                 </button>
                 <button type="button" className="btn primary" onClick={() => void trash()} autoFocus>
-                  Move to Trash
+                  {tr('Move to Trash')}
                 </button>
               </div>
             ) : (
@@ -351,14 +357,14 @@ export default function LargeFiles() {
                 <div className="grow">
                   <div className="fx-dock-num">
                     {splitBytes(chosenSize).value}
-                    <small>{splitBytes(chosenSize).unit} selected</small>
+                    <small>{tr('{unit} selected', { unit: splitBytes(chosenSize).unit })}</small>
                   </div>
                   <div className="fx-dock-sub">
-                    {chosen.length} {chosen.length === 1 ? 'file' : 'files'} · goes to Trash, restorable
+                    {tr('{count} {count|file|files} · goes to Trash, restorable', { count: chosen.length })}
                   </div>
                 </div>
                 <button type="button" className="btn ghost" onClick={() => setSelected(new Set())} disabled={trashing}>
-                  Clear
+                  {tr('Clear')}
                 </button>
                 <button
                   type="button"
@@ -367,7 +373,7 @@ export default function LargeFiles() {
                   onClick={() => (settings?.confirmBeforeClean === false ? void trash() : setConfirming(true))}
                 >
                   {trashing ? <span className="spinner" /> : <Icon name="trash" />}
-                  {trashing ? 'Moving' : 'Move to Trash'}
+                  {trashing ? tr('Moving') : tr('Move to Trash')}
                 </button>
               </div>
             ))}

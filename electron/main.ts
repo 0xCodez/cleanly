@@ -8,6 +8,7 @@ import {
   channelFor,
   PROGRESS_CHANNEL,
   type CleanlyApi,
+  type LanguagePref,
   type ScanProgress,
   type SystemInfo,
   type Theme,
@@ -26,6 +27,7 @@ import { scanSpaces } from './services/spaces';
 import { listStartup, setStartup } from './services/startup';
 import { createTipCheckout, getTipsProfile } from './services/tips';
 import { trashPaths } from './services/trash';
+import { getLanguage, resolveLanguage, setLanguage, tr } from '../shared/i18n';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const devServer = process.env.VITE_DEV_SERVER_URL;
@@ -44,6 +46,11 @@ const chrome = () => CHROME[nativeTheme.shouldUseDarkColors ? 'dark' : 'light'];
 function applyTheme(theme: Theme) {
   if (nativeTheme.themeSource !== theme) nativeTheme.themeSource = theme;
   syncChrome();
+}
+
+/** Texts made in the main process (scan results, errors) follow the saved language. */
+function applyLanguage(language: LanguagePref) {
+  setLanguage(resolveLanguage(language, app.getLocale()));
 }
 
 function syncChrome() {
@@ -91,11 +98,11 @@ function isAppUrl(url: string): boolean {
 
 /** Local absolute paths only. A UNC path (\\host\share) would make Explorer contact that host. */
 function revealablePath(p: unknown): string {
-  if (typeof p !== 'string' || p.length === 0 || p.length > 4096 || p.includes('\0')) throw new Error('That item cannot be shown');
+  if (typeof p !== 'string' || p.length === 0 || p.length > 4096 || p.includes('\0')) throw new Error(tr('That item cannot be shown'));
   let abs = p;
   if (abs === '~' || abs.startsWith('~/') || abs.startsWith('~\\')) abs = path.join(os.homedir(), abs.slice(1));
-  if (/^[\\/]{2}/.test(abs) || !path.isAbsolute(abs)) throw new Error('That item cannot be shown');
-  if (process.platform === 'win32' && !/^[a-zA-Z]:[\\/]/.test(abs)) throw new Error('That item cannot be shown');
+  if (/^[\\/]{2}/.test(abs) || !path.isAbsolute(abs)) throw new Error(tr('That item cannot be shown'));
+  if (process.platform === 'win32' && !/^[a-zA-Z]:[\\/]/.test(abs)) throw new Error(tr('That item cannot be shown'));
   return path.resolve(abs);
 }
 
@@ -124,6 +131,7 @@ const handlers: Handlers = {
   setSettings: async (patch) => {
     const next = await setSettings(patch);
     applyTheme(next.theme);
+    applyLanguage(next.language);
     return next;
   },
   setApiKey: (provider, key) => setApiKey(provider, key),
@@ -190,8 +198,10 @@ function createWindow() {
     if (isSafeExternal(url)) void shell.openExternal(url);
   });
 
-  if (devServer) void win.loadURL(devServer);
-  else void win.loadFile(indexHtml);
+  // the page needs the language before its first paint, settings only arrive later
+  const lang = getLanguage();
+  if (devServer) void win.loadURL(`${devServer}?lang=${lang}`);
+  else void win.loadFile(indexHtml, { query: { lang } });
 }
 
 if (!app.requestSingleInstanceLock()) {
@@ -207,6 +217,7 @@ if (!app.requestSingleInstanceLock()) {
     // before the first window, so it opens in the right colours without a flash
     const saved = await getSettings().catch(() => null);
     nativeTheme.themeSource = saved?.theme ?? 'system';
+    applyLanguage(saved?.language ?? 'system');
     nativeTheme.on('updated', syncChrome);
     registerIpc();
     createWindow();

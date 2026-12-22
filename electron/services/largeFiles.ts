@@ -3,6 +3,7 @@ import path from 'node:path';
 import type { LargeFile, ScanProgress } from '../../shared/types';
 import { dataDriveMounts, listDisks } from './disk';
 import { displayPath, isInside, localAppData, samePath, walk, type WalkFile } from './walk';
+import { tr } from '../../shared/i18n';
 
 type Progress = (p: ScanProgress) => void;
 type Kind = LargeFile['kind'];
@@ -72,7 +73,7 @@ export async function scanLargeFiles(minBytes: unknown, progress: Progress): Pro
   };
   let last = 0;
   let seen = 0;
-  const homePhase = 'Looking for large files';
+  const homePhase = tr('Looking for large files');
   progress({ task: 'large', phase: homePhase, done: 0, total: 0 });
 
   const collect = (f: WalkFile) => {
@@ -106,7 +107,7 @@ export async function scanLargeFiles(minBytes: unknown, progress: Progress): Pro
   for (const d of drives) {
     const budget = Math.min(MAX_ENTRIES, TOTAL_ENTRIES - seen);
     if (budget <= 0) break;
-    const phase = `Looking on ${d.label}`;
+    const phase = tr('Looking on {label}', { label: d.label });
     progress({ task: 'large', phase, done: seen, total: 0 });
     const stats = await walk(d.mount, {
       maxEntries: budget,
@@ -123,6 +124,6 @@ export async function scanLargeFiles(minBytes: unknown, progress: Progress): Pro
   }
 
   trim();
-  progress({ task: 'large', phase: 'Done', done: found.length, total: found.length });
+  progress({ task: 'large', phase: tr('Done'), done: found.length, total: found.length });
   return found;
 }

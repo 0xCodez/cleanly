@@ -5,6 +5,7 @@ import { Flow } from '../components/Flow';
 import { Icon } from '../components/Icon';
 import { CleanButton, ScreenHead, Segmented, Toggle } from '../components/ui';
 import { useStore } from '../state';
+import { tr, type Message } from '../../shared/i18n';
 import './support.css';
 
 type Kind = FeedbackPayload['kind'];
@@ -12,13 +13,13 @@ type Kind = FeedbackPayload['kind'];
 const MIN_LEN = 3;
 const MAX_LEN = 2000;
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-const RATING_LABELS = ['Not great', 'Could be better', 'It is okay', 'Pretty good', 'Love it'];
-const PLACEHOLDERS: Record<Kind, string> = {
+const RATING_LABELS: Message[] = ['Not great', 'Could be better', 'It is okay', 'Pretty good', 'Love it'];
+const PLACEHOLDERS: Record<Kind, Message> = {
   idea: 'What would make Cleanly better for you?',
   bug: 'What happened, and what did you expect instead?',
   love: 'What do you like about Cleanly?',
 };
-const DONE_TITLES: Record<FeedbackResult['via'], string> = {
+const DONE_TITLES: Record<FeedbackResult['via'], Message> = {
   endpoint: 'Sent — thank you!',
   email: 'Your email app is open with the message ready',
   saved: 'Saved on this computer — thank you!',
@@ -69,7 +70,7 @@ function StarRating({ value, onChange }: { value: number | null; onChange: (v: n
 
   return (
     <div className="fb-rate">
-      <div className="fb-stars" role="radiogroup" aria-label="Rating" onMouseLeave={() => setHover(null)}>
+      <div className="fb-stars" role="radiogroup" aria-label={tr('Rating')} onMouseLeave={() => setHover(null)}>
         {[1, 2, 3, 4, 5].map((n) => (
           <button
             key={n}
@@ -79,7 +80,7 @@ function StarRating({ value, onChange }: { value: number | null; onChange: (v: n
             type="button"
             role="radio"
             aria-checked={value === n}
-            aria-label={`${n} ${n === 1 ? 'star' : 'stars'}, ${RATING_LABELS[n - 1]}`}
+            aria-label={tr('{count} {count|star|stars}, {label}', { count: n, label: tr(RATING_LABELS[n - 1]) })}
             tabIndex={(value ?? 1) === n ? 0 : -1}
             className={`fb-star${shown >= n ? ' lit' : ''}`}
             onMouseEnter={() => setHover(n)}
@@ -91,7 +92,7 @@ function StarRating({ value, onChange }: { value: number | null; onChange: (v: n
         ))}
       </div>
       <span className="fb-rate-label" aria-hidden="true">
-        {shown ? RATING_LABELS[shown - 1] : 'Optional'}
+        {shown ? tr(RATING_LABELS[shown - 1]) : tr('Optional')}
       </span>
     </div>
   );
@@ -131,9 +132,9 @@ export default function Feedback() {
         includeSystemInfo: includeSys,
       });
       if (res.ok) setResult(res);
-      else toast(res.message || 'Could not send your feedback', 'err');
+      else toast(res.message || tr('Could not send your feedback'), 'err');
     } catch (e) {
-      toast(e instanceof Error && e.message ? e.message : 'Could not send your feedback', 'err');
+      toast(e instanceof Error && e.message ? e.message : tr('Could not send your feedback'), 'err');
     } finally {
       setSending(false);
     }
@@ -158,51 +159,51 @@ export default function Feedback() {
 
   return (
     <div className="screen">
-      <ScreenHead title="Tell us anything" sub="Ideas, bugs, or a kind word. Every message is read, and it shapes what comes next." />
+      <ScreenHead title={tr('Tell us anything')} sub={tr('Ideas, bugs, or a kind word. Every message is read, and it shapes what comes next.')} />
 
       <div className="fb-grid">
         {result ? (
-          <section className="card-w fb-done rise" aria-label="Feedback sent">
+          <section className="card-w fb-done rise" aria-label={tr('Feedback sent')}>
             <div className="sp-state" role="status">
               <span className={`sp-badge${result.via === 'email' ? '' : ' mint'}`}>
                 <Icon name={result.via === 'email' ? 'mail' : 'check'} />
               </span>
-              <h3>{DONE_TITLES[result.via]}</h3>
+              <h3>{tr(DONE_TITLES[result.via])}</h3>
               {result.message && <p>{result.message}</p>}
               <div className="row-btns">
                 <button type="button" className="btn" onClick={reset}>
                   <Icon name="plus" />
-                  Send another
+                  {tr('Send another')}
                 </button>
               </div>
             </div>
           </section>
         ) : (
-          <section className="card-w fb-form rise" style={{ animationDelay: '0.06s' }} aria-label="Feedback form">
+          <section className="card-w fb-form rise" style={{ animationDelay: '0.06s' }} aria-label={tr('Feedback form')}>
             <div className="sp-section">
               <div className="sp-section-head">
-                <b>What is it about?</b>
+                <b>{tr('What is it about?')}</b>
                 <Segmented
-                  label="Feedback type"
+                  label={tr('Feedback type')}
                   value={kind}
                   onChange={changeKind}
                   options={[
-                    { value: 'idea', label: 'Idea' },
-                    { value: 'bug', label: 'Bug' },
-                    { value: 'love', label: 'Love' },
+                    { value: 'idea', label: tr('Idea') },
+                    { value: 'bug', label: tr('Bug') },
+                    { value: 'love', label: tr('Love') },
                   ]}
                 />
               </div>
             </div>
 
             <div className="sp-section">
-              <b style={{ fontSize: 14, fontWeight: 600 }}>How is Cleanly working for you?</b>
+              <b style={{ fontSize: 14, fontWeight: 600 }}>{tr('How is Cleanly working for you?')}</b>
               <StarRating value={rating} onChange={setRating} />
             </div>
 
             <label className="field">
               <span className="sp-section-head">
-                <span>Message</span>
+                <span>{tr('Message')}</span>
                 <span className={`sp-count${message.length > MAX_LEN - 100 ? ' near' : ''}`}>{`${message.length}/${MAX_LEN}`}</span>
               </span>
               <textarea
@@ -210,7 +211,7 @@ export default function Feedback() {
                 value={message}
                 maxLength={MAX_LEN}
                 rows={5}
-                placeholder={PLACEHOLDERS[kind]}
+                placeholder={tr(PLACEHOLDERS[kind])}
                 aria-describedby="fb-msg-hint"
                 onChange={(e) => setMessage(e.target.value)}
                 onKeyDown={(e) => {
@@ -218,12 +219,12 @@ export default function Feedback() {
                 }}
               />
               <span id="fb-msg-hint" className="sp-hint">
-                {tooShort && message.length > 0 ? `A few more characters, please (at least ${MIN_LEN})` : 'Ctrl + Enter to send'}
+                {tooShort && message.length > 0 ? tr('A few more characters, please (at least {MIN_LEN})', { MIN_LEN }) : tr('Ctrl + Enter to send')}
               </span>
             </label>
 
             <label className="field">
-              <span>Email (optional, only if you want a reply)</span>
+              <span>{tr('Email (optional, only if you want a reply)')}</span>
               <input
                 className="input"
                 type="email"
@@ -236,7 +237,7 @@ export default function Feedback() {
               />
               {emailBad && (
                 <span id="fb-email-hint" className="sp-hint err">
-                  That email does not look right
+                  {tr('That email does not look right')}
                 </span>
               )}
             </label>
@@ -244,11 +245,11 @@ export default function Feedback() {
             <div className="sp-section">
               <div className="fb-switch">
                 <div className="grow">
-                  <b>Include system info</b>
-                  <span>Helps us reproduce bugs. Nothing else from your computer is sent.</span>
+                  <b>{tr('Include system info')}</b>
+                  <span>{tr('Helps us reproduce bugs. Nothing else from your computer is sent.')}</span>
                 </div>
                 <Toggle
-                  label="Include system info"
+                  label={tr('Include system info')}
                   checked={includeSys}
                   onChange={(v) => {
                     setIncludeSys(v);
@@ -257,7 +258,7 @@ export default function Feedback() {
                 />
               </div>
               {includeSys && (
-                <pre className="fb-sys" aria-label="System info that will be included">
+                <pre className="fb-sys" aria-label={tr('System info that will be included')}>
                   {sysLines.length
                     ? sysLines.map(([k, v]) => (
                         <span key={k}>
@@ -266,40 +267,40 @@ export default function Feedback() {
                           {'\n'}
                         </span>
                       ))
-                    : 'System details are still loading.'}
+                    : tr('System details are still loading.')}
                 </pre>
               )}
             </div>
 
             <div className="sp-actions">
-              <CleanButton icon="chat" label="Send" sub={kind === 'bug' ? 'Bug report' : kind === 'love' ? 'Kind words' : 'Idea'} busy={sending} disabled={!canSend} onClick={() => void send()} />
-              {tooShort && <span className="sp-hint">Write at least {MIN_LEN} characters to send.</span>}
+              <CleanButton icon="chat" label={tr('Send')} sub={kind === 'bug' ? tr('Bug report') : kind === 'love' ? tr('Kind words') : tr('Idea')} busy={sending} disabled={!canSend} onClick={() => void send()} />
+              {tooShort && <span className="sp-hint">{tr('Write at least {MIN_LEN} characters to send.', { MIN_LEN })}</span>}
             </div>
           </section>
         )}
 
-        <aside className="card-w fb-aside rise" style={{ animationDelay: '0.12s' }} aria-label="How feedback is handled">
+        <aside className="card-w fb-aside rise" style={{ animationDelay: '0.12s' }} aria-label={tr('How feedback is handled')}>
           <div className="sp-plume">
             <Flow mode="plume" calm={!!result} pulse={result ? 1 : 0} />
           </div>
           <span className="eyebrow">
             <span className="dot" />
-            READ BY A HUMAN
+            {tr('READ BY A HUMAN')}
           </span>
-          <h3>Your words shape the next update</h3>
-          <p>Cleanly is built independently. Short notes are welcome, and bug reports with steps are gold.</p>
+          <h3>{tr('Your words shape the next update')}</h3>
+          <p>{tr('Cleanly is built independently. Short notes are welcome, and bug reports with steps are gold.')}</p>
           <ul>
             <li>
               <Icon name="lock" />
-              Only what you see on this page is sent.
+              {tr('Only what you see on this page is sent.')}
             </li>
             <li>
               <Icon name="shield" />
-              No files, folder names or scan results are attached.
+              {tr('No files, folder names or scan results are attached.')}
             </li>
             <li>
               <Icon name="mail" />
-              Leave an email if you would like a reply.
+              {tr('Leave an email if you would like a reply.')}
             </li>
           </ul>
         </aside>

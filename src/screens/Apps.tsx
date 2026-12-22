@@ -6,6 +6,7 @@ import { Empty, ScreenHead, Segmented } from '../components/ui';
 import { formatBytes, sum, timeAgo } from '../lib/format';
 import { useFileIcons } from '../lib/useFileIcons';
 import { useStore } from '../state';
+import { tr } from '../../shared/i18n';
 import './system.css';
 
 type Sort = 'name' | 'size' | 'used';
@@ -68,7 +69,7 @@ export default function Apps() {
       } catch (e) {
         if (!quiet) {
           setFailed(true);
-          toast(e instanceof Error ? e.message : 'Could not list your apps', 'err');
+          toast(e instanceof Error ? e.message : tr('Could not list your apps'), 'err');
         }
       } finally {
         setLoading(false);
@@ -99,13 +100,13 @@ export default function Apps() {
     setBusy(app.id);
     try {
       const res = await api.uninstallApp(app.id);
-      toast(res.message || (res.ok ? `${app.name} removed` : `Could not uninstall ${app.name}`), res.ok ? 'ok' : 'err');
+      toast(res.message || (res.ok ? tr('{name} removed', { name: app.name }) : tr('Could not uninstall {name}', { name: app.name })), res.ok ? 'ok' : 'err');
       if (res.ok) {
         void load(true);
         void refreshDisk();
       }
     } catch (e) {
-      toast(e instanceof Error ? e.message : `Could not uninstall ${app.name}`, 'err');
+      toast(e instanceof Error ? e.message : tr('Could not uninstall {name}', { name: app.name }), 'err');
     } finally {
       setBusy(null);
     }
@@ -119,14 +120,14 @@ export default function Apps() {
 
   return (
     <div className="screen sy-screen">
-      <ScreenHead title="Applications" sub="Everything installed on this computer. Remove what you no longer use with the app's own uninstaller.">
+      <ScreenHead title={tr('Applications')} sub={tr("Everything installed on this computer. Remove what you no longer use with the app's own uninstaller.")}>
         {apps && (
           <div className="sy-head-meta">
-            <b>{apps.length}</b> apps
+            <b>{apps.length}</b> {tr('apps')}
             {total > 0 && (
               <>
                 <span>·</span>
-                <b>{formatBytes(total)}</b> in total
+                <b>{formatBytes(total)}</b> {tr('in total')}
               </>
             )}
           </div>
@@ -139,20 +140,20 @@ export default function Apps() {
           <input
             className="input"
             type="search"
-            placeholder="Search by name or publisher"
+            placeholder={tr('Search by name or publisher')}
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            aria-label="Search apps"
+            aria-label={tr('Search apps')}
           />
         </label>
         <Segmented<Sort>
-          label="Sort apps"
+          label={tr('Sort apps')}
           value={sort}
           onChange={setSort}
           options={[
-            { value: 'name', label: 'Name' },
-            { value: 'size', label: 'Size' },
-            { value: 'used', label: 'Last used' },
+            { value: 'name', label: tr('Name') },
+            { value: 'size', label: tr('Size') },
+            { value: 'used', label: tr('Last used') },
           ]}
         />
       </div>
@@ -161,26 +162,26 @@ export default function Apps() {
         {loading && !apps ? (
           <div className="sy-center">
             <span className="spinner" />
-            Gathering your apps
+            {tr('Gathering your apps')}
           </div>
         ) : failed && !apps ? (
-          <Empty icon="warning" title="Could not list your apps" text="Something blocked the check. Try again in a moment.">
+          <Empty icon="warning" title={tr('Could not list your apps')} text={tr('Something blocked the check. Try again in a moment.')}>
             <button type="button" className="btn" onClick={() => void load()}>
-              Try again
+              {tr('Try again')}
             </button>
           </Empty>
         ) : shown.length === 0 ? (
           <Empty
             icon={query ? 'search' : 'apps'}
-            title={query ? 'No matches' : 'No apps found'}
-            text={query ? `Nothing matches "${query.trim()}".` : 'We could not find installed apps on this computer.'}
+            title={query ? tr('No matches') : tr('No apps found')}
+            text={query ? tr('Nothing matches "{value}".', { value: query.trim() }) : tr('We could not find installed apps on this computer.')}
           />
         ) : (
           <>
             {query.trim() && (
               <div className="sy-sec-head">
                 <span className="sy-count">
-                  {shown.length} of {apps?.length ?? 0} apps
+                  {tr('{count} of {count2} apps', { count: shown.length, count2: apps?.length ?? 0 })}
                 </span>
               </div>
             )}
@@ -191,27 +192,27 @@ export default function Apps() {
                   <div className="grow">
                     <div className="title">{app.name}</div>
                     <div className="sub">
-                      {[app.publisher, app.version && `v${app.version}`].filter(Boolean).join(' · ') || 'Unknown publisher'}
+                      {[app.publisher, app.version && `v${app.version}`].filter(Boolean).join(' · ') || tr('Unknown publisher')}
                     </div>
                   </div>
                   <div className="sy-meta">
                     <span className="size">{app.size ? formatBytes(app.size) : '—'}</span>
-                    {app.lastUsed ? <small>Used {timeAgo(app.lastUsed)}</small> : null}
+                    {app.lastUsed ? <small>{tr('Used {time}', { time: timeAgo(app.lastUsed) })}</small> : null}
                   </div>
                   <div className="sy-act">
                     {busy === app.id ? (
                       <span className="sy-lock">
                         <span className="spinner" />
-                        Starting uninstaller
+                        {tr('Starting uninstaller')}
                       </span>
                     ) : confirming === app.id ? (
                       <div className="sy-confirm">
-                        <span>Uninstall?</span>
+                        <span>{tr('Uninstall?')}</span>
                         <button type="button" className="btn small ghost" onClick={() => setConfirming(null)}>
-                          Cancel
+                          {tr('Cancel')}
                         </button>
                         <button type="button" className="btn small danger" onClick={() => void uninstall(app)}>
-                          Uninstall
+                          {tr('Uninstall')}
                         </button>
                       </div>
                     ) : app.canUninstall ? (
@@ -222,12 +223,12 @@ export default function Apps() {
                         onClick={() => setConfirming(app.id)}
                       >
                         <Icon name="trash" />
-                        Uninstall
+                        {tr('Uninstall')}
                       </button>
                     ) : (
-                      <span className="sy-lock" title="This app is part of the system or managed elsewhere">
+                      <span className="sy-lock" title={tr('This app is part of the system or managed elsewhere')}>
                         <Icon name="lock" />
-                        Built in
+                        {tr('Built in')}
                       </span>
                     )}
                   </div>

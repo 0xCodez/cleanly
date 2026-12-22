@@ -5,6 +5,7 @@ import { Icon } from '../components/Icon';
 import { ScreenHead, Segmented } from '../components/ui';
 import { shortPath } from '../lib/format';
 import { useStore } from '../state';
+import { tr, type Message } from '../../shared/i18n';
 import './system.css';
 import './support.css';
 
@@ -18,8 +19,8 @@ const PROVIDERS: Record<AiProvider, { name: string; keyUrl: string; placeholder:
   chatgpt: { name: 'ChatGPT', keyUrl: 'https://platform.openai.com/api-keys', placeholder: 'sk-...' },
 };
 
-const SUGGESTIONS = ['What can I safely delete?', 'Why is my disk so full?', "Which large files haven't I used in a year?"];
-const PRIVACY = 'Only file names, paths and sizes are shared — never file contents.';
+const SUGGESTIONS: Message[] = ['What can I safely delete?', 'Why is my disk so full?', "Which large files haven't I used in a year?"];
+const PRIVACY: Message = 'Only file names, paths and sizes are shared — never file contents.';
 const LARGE_MIN = 500 * 1024 * 1024;
 
 const norm = (p: string) => p.replace(/\\/g, '/').replace(/\/+$/, '').toLowerCase();
@@ -38,16 +39,16 @@ function KeySetup({ provider }: { provider: AiProvider }) {
     try {
       await setApiKey(provider, k);
       setKey('');
-      toast(`${info.name} is ready`);
+      toast(tr('{name} is ready', { name: info.name }));
     } catch (e) {
-      toast(e instanceof Error ? e.message : 'Could not save the key', 'err');
+      toast(e instanceof Error ? e.message : tr('Could not save the key'), 'err');
     } finally {
       setSaving(false);
     }
   };
 
   const openKeys = () => {
-    api.openExternal(info.keyUrl).catch(() => toast('Could not open the browser', 'err'));
+    api.openExternal(info.keyUrl).catch(() => toast(tr('Could not open the browser'), 'err'));
   };
 
   return (
@@ -55,9 +56,9 @@ function KeySetup({ provider }: { provider: AiProvider }) {
       <span className="sy-orb" style={{ width: 52, height: 52, borderRadius: 18 }}>
         <Icon name="lock" />
       </span>
-      <h3>Connect {info.name}</h3>
+      <h3>{tr('Connect {name}', { name: info.name })}</h3>
       <p>
-        The assistant uses your own {info.name} API key. It is stored securely on this computer and only sent to {info.name}.
+        {tr('The assistant uses your own {name} API key. It is stored securely on this computer and only sent to {name}.', { name: info.name })}
       </p>
       <div className="sy-keyrow">
         <input
@@ -65,27 +66,27 @@ function KeySetup({ provider }: { provider: AiProvider }) {
           type="password"
           autoComplete="off"
           spellCheck={false}
-          placeholder={`Paste your key (${info.placeholder})`}
+          placeholder={tr('Paste your key ({placeholder})', { placeholder: info.placeholder })}
           value={key}
           onChange={(e) => setKey(e.target.value)}
           onKeyDown={(e) => {
             if (e.key === 'Enter') void save();
           }}
-          aria-label={`${info.name} API key`}
+          aria-label={tr('{name} API key', { name: info.name })}
         />
         <button type="button" className="btn primary" onClick={() => void save()} disabled={saving || !key.trim()}>
           {saving ? <span className="spinner on-ink" /> : <Icon name="check" />}
-          Save key
+          {tr('Save key')}
         </button>
       </div>
       <div style={{ display: 'flex', alignItems: 'center', gap: 16, flexWrap: 'wrap' }}>
         <button type="button" className="sy-link" onClick={openKeys}>
-          Get a key
+          {tr('Get a key')}
           <Icon name="arrow" />
         </button>
         <span className="sy-privacy">
           <Icon name="shield" />
-          {PRIVACY}
+          {tr(PRIVACY)}
         </span>
       </div>
     </section>
@@ -127,7 +128,7 @@ export default function Assistant() {
     try {
       await updateSettings({ aiProvider: p });
     } catch (e) {
-      toast(e instanceof Error ? e.message : 'Could not switch the assistant', 'err');
+      toast(e instanceof Error ? e.message : tr('Could not switch the assistant'), 'err');
     } finally {
       setSwitching(false);
     }
@@ -157,7 +158,7 @@ export default function Assistant() {
     const q = raw.trim();
     if (!q || asking) return;
     if (!ready) {
-      toast(`Add your ${PROVIDERS[provider].name} key first`, 'err');
+      toast(tr('Add your {name} key first', { name: PROVIDERS[provider].name }), 'err');
       return;
     }
     setText('');
@@ -173,7 +174,7 @@ export default function Assistant() {
       const advice = await api.askAi(q, context);
       push({ role: 'ai', advice });
     } catch (e) {
-      const msg = e instanceof Error ? e.message : 'The assistant could not answer';
+      const msg = e instanceof Error ? e.message : tr('The assistant could not answer');
       push({ role: 'err', text: msg });
       toast(msg, 'err');
     } finally {
@@ -199,7 +200,7 @@ export default function Assistant() {
   };
 
   const reveal = (p: string) => {
-    api.revealPath(p).catch(() => toast('Could not show that item', 'err'));
+    api.revealPath(p).catch(() => toast(tr('Could not show that item'), 'err'));
   };
 
   const moveToTrash = async (key: string, p: string) => {
@@ -210,13 +211,13 @@ export default function Assistant() {
       if (res.removed > 0) {
         setTrashed((s) => new Set(s).add(norm(p)));
         setLargeFiles((fs) => (fs ? fs.filter((f) => norm(f.path) !== norm(p)) : fs));
-        toast(`Moved ${baseName(p)} to Trash — you can restore it from there`);
+        toast(tr('Moved {name} to Trash — you can restore it from there', { name: baseName(p) }));
         void refreshDisk();
       } else {
-        toast(res.skipped[0] ?? `Could not move ${baseName(p)} to Trash`, 'err');
+        toast(res.skipped[0] ?? tr('Could not move {name} to Trash', { name: baseName(p) }), 'err');
       }
     } catch (e) {
-      toast(e instanceof Error ? e.message : `Could not move ${baseName(p)} to Trash`, 'err');
+      toast(e instanceof Error ? e.message : tr('Could not move {name} to Trash', { name: baseName(p) }), 'err');
     } finally {
       setTrashing(null);
     }
@@ -224,12 +225,12 @@ export default function Assistant() {
 
   return (
     <div className="screen">
-      <ScreenHead title="Assistant" sub="Ask about your disk in plain words. You get clear advice, and nothing is removed without your say.">
+      <ScreenHead title={tr('Assistant')} sub={tr('Ask about your disk in plain words. You get clear advice, and nothing is removed without your say.')}>
         {settings && (
           <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
             {switching && <span className="spinner" />}
             <Segmented<AiProvider>
-              label="Assistant provider"
+              label={tr('Assistant provider')}
               value={provider}
               onChange={(p) => void switchProvider(p)}
               options={[
@@ -245,7 +246,7 @@ export default function Assistant() {
         {!settings ? (
           <div className="sy-center">
             <span className="spinner" />
-            Getting the assistant ready
+            {tr('Getting the assistant ready')}
           </div>
         ) : !hasKey ? (
           <KeySetup provider={provider} />
@@ -254,13 +255,13 @@ export default function Assistant() {
             <span className="sy-orb">
               <Icon name="assist" />
             </span>
-            <h2>What would you like to know?</h2>
+            <h2>{tr('What would you like to know?')}</h2>
             <p>
-              I can look at your scan results, the biggest folders and large files, then suggest what is safe to remove and what is worth keeping.
+              {tr('I can look at your scan results, the biggest folders and large files, then suggest what is safe to remove and what is worth keeping.')}
             </p>
             <span className="sy-privacy">
               <Icon name="shield" />
-              {PRIVACY}
+              {tr(PRIVACY)}
             </span>
           </div>
         ) : null}
@@ -292,7 +293,7 @@ export default function Assistant() {
                 <Icon name="assist" />
               </span>
               <div className="sy-ai-body">
-                <span className="sy-by">{PROVIDERS[advice.provider]?.name ?? 'Assistant'}</span>
+                <span className="sy-by">{PROVIDERS[advice.provider]?.name ?? tr('Assistant')}</span>
                 <div className="sy-bubble">{advice.answer}</div>
                 {advice.suggestions.length > 0 && (
                   <div className="sy-sugs">
@@ -312,7 +313,7 @@ export default function Assistant() {
                             <div className="sy-sug-top">
                               <b>{baseName(s.path)}</b>
                               <span className={`tag ${s.verdict}`}>
-                                {s.verdict === 'safe' ? 'Safe to remove' : s.verdict === 'review' ? 'Review first' : 'Keep'}
+                                {s.verdict === 'safe' ? tr('Safe to remove') : s.verdict === 'review' ? tr('Review first') : tr('Keep')}
                               </span>
                             </div>
                             <div className="sy-sug-path" title={s.path}>
@@ -323,39 +324,39 @@ export default function Assistant() {
                               {gone ? (
                                 <span className="sy-lock">
                                   <Icon name="check" />
-                                  Moved to Trash
+                                  {tr('Moved to Trash')}
                                 </span>
                               ) : (
                                 <>
                                   <button type="button" className="btn small" onClick={() => reveal(full)}>
                                     <Icon name="reveal" />
-                                    Reveal
+                                    {tr('Reveal')}
                                   </button>
                                   {canTrash &&
                                     (trashing === key ? (
                                       <span className="sy-lock">
                                         <span className="spinner" />
-                                        Moving to Trash
+                                        {tr('Moving to Trash')}
                                       </span>
                                     ) : confirm === key ? (
                                       <div className="sy-confirm">
-                                        <span>Move to Trash? You can restore it.</span>
+                                        <span>{tr('Move to Trash? You can restore it.')}</span>
                                         <button type="button" className="btn small ghost" onClick={() => setConfirm(null)}>
-                                          Cancel
+                                          {tr('Cancel')}
                                         </button>
                                         <button type="button" className="btn small danger" onClick={() => void moveToTrash(key, full)}>
-                                          Move
+                                          {tr('Move')}
                                         </button>
                                       </div>
                                     ) : (
                                       <button type="button" className="btn small" disabled={trashing !== null} onClick={() => setConfirm(key)}>
                                         <Icon name="trash" />
-                                        Move to Trash
+                                        {tr('Move to Trash')}
                                       </button>
                                     ))}
                                   {junkish && s.verdict !== 'keep' && (
                                     <button type="button" className="btn small ghost" onClick={() => go('cleanup')}>
-                                      Clean in Cleanup
+                                      {tr('Clean in Cleanup')}
                                       <Icon name="arrow" />
                                     </button>
                                   )}
@@ -378,7 +379,7 @@ export default function Assistant() {
             <span className="sy-ai-ico">
               <Icon name="assist" />
             </span>
-            <div className="sy-bubble" style={{ padding: 0 }} role="status" aria-label="Thinking">
+            <div className="sy-bubble" style={{ padding: 0 }} role="status" aria-label={tr('Thinking')}>
               <span className="sy-dots">
                 <i />
                 <i />
@@ -393,9 +394,9 @@ export default function Assistant() {
       <div className="sy-composer">
         <div className="sy-chips">
           {SUGGESTIONS.map((s) => (
-            <button key={s} type="button" disabled={!ready || asking} onClick={() => void send(s)}>
+            <button key={s} type="button" disabled={!ready || asking} onClick={() => void send(tr(s))}>
               <Icon name="spark" />
-              {s}
+              {tr(s)}
             </button>
           ))}
         </div>
@@ -404,18 +405,18 @@ export default function Assistant() {
             ref={taRef}
             className="sy-ta"
             rows={1}
-            placeholder={ready ? 'Ask anything about your disk' : `Add your ${PROVIDERS[provider].name} key to start`}
+            placeholder={ready ? tr('Ask anything about your disk') : tr('Add your {name} key to start', { name: PROVIDERS[provider].name })}
             value={text}
             disabled={!ready}
             onChange={(e) => setText(e.target.value)}
             onKeyDown={onKey}
-            aria-label="Message"
+            aria-label={tr('Message')}
           />
-          <button type="button" className="sy-send" disabled={!ready || asking || !text.trim()} onClick={() => void send(text)} aria-label="Send">
+          <button type="button" className="sy-send" disabled={!ready || asking || !text.trim()} onClick={() => void send(text)} aria-label={tr('Send')}>
             {asking ? <span className="spinner" style={{ borderColor: 'rgba(255,255,255,0.35)', borderTopColor: '#fff' }} /> : <Icon name="arrow" />}
           </button>
         </div>
-        <div className="sy-hint">Enter to send · Shift+Enter for a new line</div>
+        <div className="sy-hint">{tr('Enter to send · Shift+Enter for a new line')}</div>
       </div>
     </div>
   );

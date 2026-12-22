@@ -418,6 +418,7 @@ function initialSettings(): Settings {
     hasOpenAiKey: false,
     background: 'mist',
     theme: 'system',
+    language: 'system',
     largeFileMinMb: 500,
     confirmBeforeClean: true,
   };

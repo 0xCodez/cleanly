@@ -23,6 +23,12 @@ Cleanly finds caches, temp files and forgotten downloads, shows where your space
 - **Protection** — a quick check that the security built into your system (Microsoft Defender and firewall, or Gatekeeper, XProtect and SIP) is switched on and up to date. Cleanly does not replace your antivirus.
 - **Assistant** — ask Claude or ChatGPT *"what can I safely delete?"* using your own API key.
 
+## Languages
+
+English and Japanese. Cleanly follows your system language; pick another one in Settings → Appearance → Language.
+
+Texts live in `shared/i18n`: the English text in the code is the key and `ja.ts` holds the translation. A text without a translation fails `npm run typecheck`.
+
 ## Safety model
 
 Cleaning tools should never cost you a file. Cleanly is built around a few hard rules:
