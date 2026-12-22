@@ -11,6 +11,7 @@ import type {
 } from '../shared/types';
 import { api } from './api';
 import { sum } from './lib/format';
+import { getLanguage, resolveLanguage, setLanguage, tr, type Language } from '../shared/i18n';
 
 export type Screen =
   | 'scan' | 'cleanup' | 'protection' | 'speed' | 'apps'
@@ -78,6 +79,12 @@ const darkQuery = () => window.matchMedia('(prefers-color-scheme: dark)');
 /** Best guess before settings load. Inside Electron the OS media query already reflects the saved choice (nativeTheme). */
 export const initialTheme = (): ResolvedTheme => (darkQuery().matches ? 'dark' : 'light');
 
+/** The main process passes the saved language in the page URL; the browser demo follows the browser. */
+export const initialLanguage = (): Language => {
+  const lang = new URLSearchParams(window.location.search).get('lang');
+  return lang === 'en' || lang === 'ja' ? lang : resolveLanguage('system', navigator.language);
+};
+
 const Ctx = createContext<Store | null>(null);
 
 export function StoreProvider({ children }: { children: ReactNode }) {
@@ -101,6 +108,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const [toasts, setToasts] = useState<Toast[]>([]);
   const scanRef = useRef<Promise<void> | null>(null);
   const spacesRef = useRef(new Map<string, Promise<void>>());
+  /** counts language changes; scans started before one hold texts in the old language and are dropped */
+  const epochRef = useRef(0);
 
   const toast = useCallback((text: string, kind: Toast['kind'] = 'ok') => {
     const id = Date.now() + Math.random();
@@ -126,20 +135,25 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       const key = target ?? '';
       const inflight = spacesRef.current.get(key);
       if (inflight) return inflight;
+      const epoch = epochRef.current;
       const run = (async () => {
         setSpacesBusy((b) => (b.includes(key) ? b : [...b, key]));
         setSpacesFailed((f) => f.filter((k) => k !== key));
         try {
           const tree = await api.scanSpaces(target);
+          if (epoch !== epochRef.current) return;
           setSpaceMaps((m) => ({ ...m, [key]: tree }));
         } catch (e) {
+          if (epoch !== epochRef.current) return;
           setSpacesFailed((f) => (f.includes(key) ? f : [...f, key]));
-          const fallback = target ? `Could not measure ${target.replace(/[\\/]+$/, '')}` : 'Could not measure your folders';
+          const fallback = target ? tr('Could not measure {value}', { value: target.replace(/[\\/]+$/, '') }) : tr('Could not measure your folders');
           toast(e instanceof Error && e.message ? e.message : fallback, 'err');
         } finally {
-          spacesRef.current.delete(key);
-          setSpacesBusy((b) => b.filter((k) => k !== key));
-          if (!spacesRef.current.size) setProgress((p) => (p?.task === 'spaces' ? null : p));
+          if (epoch === epochRef.current) {
+            spacesRef.current.delete(key);
+            setSpacesBusy((b) => b.filter((k) => k !== key));
+            if (!spacesRef.current.size) setProgress((p) => (p?.task === 'spaces' ? null : p));
+          }
         }
       })();
       spacesRef.current.set(key, run);
@@ -150,20 +164,24 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
   const smartScan = useCallback(async () => {
     if (scanRef.current) return scanRef.current;
+    const epoch = epochRef.current;
     const run = (async () => {
       setScanning(true);
       try {
         const [j] = await Promise.all([api.scanJunk(), refreshDisk()]);
+        if (epoch !== epochRef.current) return;
         setJunk(j);
         setLastScanAt(Date.now());
         // the space map walks the whole home folder; let it finish in the background
         void scanSpaces();
       } catch (e) {
-        toast(e instanceof Error ? e.message : 'Scan failed', 'err');
+        if (epoch === epochRef.current) toast(e instanceof Error ? e.message : tr('Scan failed'), 'err');
       } finally {
-        setScanning(false);
-        setProgress((p) => (p?.task === 'junk' ? null : p));
-        scanRef.current = null;
+        if (epoch === epochRef.current) {
+          setScanning(false);
+          setProgress((p) => (p?.task === 'junk' ? null : p));
+          scanRef.current = null;
+        }
       }
     })();
     scanRef.current = run;
@@ -183,7 +201,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         await refreshDisk();
         return result;
       } catch (e) {
-        toast(e instanceof Error ? e.message : 'Cleaning failed', 'err');
+        toast(e instanceof Error ? e.message : tr('Cleaning failed'), 'err');
         return null;
       } finally {
         setCleaning(false);
@@ -193,9 +211,29 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     [refreshDisk, toast],
   );
 
-  const updateSettings = useCallback<Store['updateSettings']>(async (patch) => {
-    setSettingsState(await api.setSettings(patch));
-  }, []);
+  const updateSettings = useCallback<Store['updateSettings']>(
+    async (patch) => {
+      const next = await api.setSettings(patch);
+      const language = resolveLanguage(next.language, navigator.language);
+      if (language !== getLanguage()) {
+        setLanguage(language);
+        document.documentElement.lang = language;
+        // scan results carry texts from the main process, so read them again in the new language
+        epochRef.current++;
+        scanRef.current = null;
+        spacesRef.current.clear();
+        setJunk(null);
+        setSpaceMaps({});
+        setSpacesBusy([]);
+        setSpacesFailed([]);
+        setProgress(null);
+        setLastClean(null);
+        void smartScan();
+      }
+      setSettingsState(next);
+    },
+    [smartScan],
+  );
 
   const setApiKey = useCallback<Store['setApiKey']>(async (provider, key) => {
     setSettingsState(await api.setApiKey(provider, key));

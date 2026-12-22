@@ -5,6 +5,7 @@ import { Icon } from '../components/Icon';
 import { Empty, ScreenHead } from '../components/ui';
 import { timeAgo } from '../lib/format';
 import { useStore } from '../state';
+import { tr } from '../../shared/i18n';
 import './system.css';
 
 const SIZE = 160;
@@ -53,7 +54,7 @@ function ScoreRing({ score, level }: { score: number; level: Level }) {
 
   const c = SIZE / 2;
   return (
-    <div className={`sy-ring is-${level}`} role="img" aria-label={`Protection score ${clamped} out of 100`}>
+    <div className={`sy-ring is-${level}`} role="img" aria-label={tr('Protection score {clamped} out of 100', { clamped })}>
       <span className="sy-ring-glow" aria-hidden="true" />
       <svg viewBox={`0 0 ${SIZE} ${SIZE}`} width={SIZE} height={SIZE} aria-hidden="true">
         <defs>
@@ -96,10 +97,10 @@ function ScoreRing({ score, level }: { score: number; level: Level }) {
 
 type Tri = 'on' | 'off' | 'unknown';
 
-function triTag(v: Tri, labels: [string, string] = ['On', 'Off']) {
+function triTag(v: Tri, labels: [string, string] = [tr('On'), tr('Off')]) {
   if (v === 'on') return <span className="tag sy-on">{labels[0]}</span>;
   if (v === 'off') return <span className="tag sy-offt">{labels[1]}</span>;
-  return <span className="tag">Unknown</span>;
+  return <span className="tag">{tr('Unknown')}</span>;
 }
 
 const tri = (b: boolean | null): Tri => (b === null ? 'unknown' : b ? 'on' : 'off');
@@ -117,7 +118,7 @@ export default function Protection() {
       setStatus(await api.protection());
     } catch (e) {
       setFailed(true);
-      toast(e instanceof Error ? e.message : 'Could not check protection', 'err');
+      toast(e instanceof Error ? e.message : tr('Could not check protection'), 'err');
     } finally {
       setLoading(false);
     }
@@ -128,7 +129,7 @@ export default function Protection() {
   }, [load]);
 
   const head = (
-    <ScreenHead title="Protection" sub="A quick look at the security your system already has built in." />
+    <ScreenHead title={tr('Protection')} sub={tr('A quick look at the security your system already has built in.')} />
   );
 
   if (!status) {
@@ -139,12 +140,12 @@ export default function Protection() {
           {loading || !failed ? (
             <div className="sy-center">
               <span className="spinner" />
-              Checking your protection
+              {tr('Checking your protection')}
             </div>
           ) : (
-            <Empty icon="warning" title="Could not check protection" text="Something blocked the check. Try again in a moment.">
+            <Empty icon="warning" title={tr('Could not check protection')} text={tr('Something blocked the check. Try again in a moment.')}>
               <button type="button" className="btn" onClick={() => void load()}>
-                Try again
+                {tr('Try again')}
               </button>
             </Empty>
           )}
@@ -160,47 +161,47 @@ export default function Protection() {
   const level: Level = issues === 0 && status.score >= 80 ? 'good' : !status.enabled || issues > 1 ? 'bad' : 'warn';
 
   const facts: { label: string; state: Tri }[] = [
-    { label: status.enabled ? 'Antivirus on' : 'Antivirus off', state: status.enabled ? 'on' : 'off' },
+    { label: status.enabled ? tr('Antivirus on') : tr('Antivirus off'), state: status.enabled ? 'on' : 'off' },
   ];
-  if (status.realtime !== null) facts.push({ label: `Real-time ${status.realtime ? 'on' : 'off'}`, state: tri(status.realtime) });
-  if (status.firewall !== null) facts.push({ label: `Firewall ${status.firewall ? 'on' : 'off'}`, state: tri(status.firewall) });
-  if (status.definitionsUpdated) facts.push({ label: `Updated ${timeAgo(status.definitionsUpdated, now)}`, state: defsFresh });
+  if (status.realtime !== null) facts.push({ label: tr(status.realtime ? 'Real-time on' : 'Real-time off'), state: tri(status.realtime) });
+  if (status.firewall !== null) facts.push({ label: tr(status.firewall ? 'Firewall on' : 'Firewall off'), state: tri(status.firewall) });
+  if (status.definitionsUpdated) facts.push({ label: tr('Updated {time}', { time: timeAgo(status.definitionsUpdated, now) }), state: defsFresh });
 
   const rows: { icon: IconName; label: string; detail: string; state: Tri; tag: ReactNode }[] = [
     {
       icon: 'shield',
-      label: 'Antivirus',
+      label: tr('Antivirus'),
       detail: status.provider,
       state: status.enabled ? 'on' : 'off',
       tag: triTag(status.enabled ? 'on' : 'off'),
     },
     {
       icon: 'spark',
-      label: 'Real-time protection',
-      detail: 'Checks files the moment they are opened or downloaded',
+      label: tr('Real-time protection'),
+      detail: tr('Checks files the moment they are opened or downloaded'),
       state: tri(status.realtime),
       tag: triTag(tri(status.realtime)),
     },
     {
       icon: 'globe',
-      label: 'Firewall',
-      detail: 'Blocks unwanted network connections',
+      label: tr('Firewall'),
+      detail: tr('Blocks unwanted network connections'),
       state: tri(status.firewall),
       tag: triTag(tri(status.firewall)),
     },
     {
       icon: 'clock',
-      label: 'Definitions updated',
-      detail: status.definitionsUpdated ? timeAgo(status.definitionsUpdated, now) : 'Not reported by your system',
+      label: tr('Definitions updated'),
+      detail: status.definitionsUpdated ? timeAgo(status.definitionsUpdated, now) : tr('Not reported by your system'),
       state: defsFresh,
-      tag: triTag(defsFresh, ['Up to date', 'Out of date']),
+      tag: triTag(defsFresh, [tr('Up to date'), tr('Out of date')]),
     },
     {
       icon: 'scan',
-      label: 'Last scan',
-      detail: status.lastScan ? timeAgo(status.lastScan, now) : 'Not reported by your system',
+      label: tr('Last scan'),
+      detail: status.lastScan ? timeAgo(status.lastScan, now) : tr('Not reported by your system'),
       state: scanFresh,
-      tag: triTag(scanFresh, ['Recent', 'A while ago']),
+      tag: triTag(scanFresh, [tr('Recent'), tr('A while ago')]),
     },
   ];
 
@@ -216,10 +217,10 @@ export default function Protection() {
           <div className="sy-hero-text">
             <span className={`eyebrow${level === 'warn' ? ' sy-warn' : level === 'bad' ? ' sy-bad' : ''}`}>
               <span className="dot" />
-              {level === 'good' ? 'You are protected' : level === 'warn' ? 'Mostly protected' : 'Needs attention'}
+              {level === 'good' ? tr('You are protected') : level === 'warn' ? tr('Mostly protected') : tr('Needs attention')}
             </span>
             <h2>{status.provider}</h2>
-            <ul className="sy-facts" aria-label="Summary">
+            <ul className="sy-facts" aria-label={tr('Summary')}>
               {facts.map((f) => (
                 <li key={f.label} className={`is-${f.state}`}>
                   <i />
@@ -228,12 +229,11 @@ export default function Protection() {
               ))}
             </ul>
             <p>
-              Cleanly does not replace your antivirus. It checks that the protection built into your system is switched on and up to date,
-              and tells you plainly when something is off.
+              {tr('Cleanly does not replace your antivirus. It checks that the protection built into your system is switched on and up to date, and tells you plainly when something is off.')}
             </p>
             <button type="button" className="btn" onClick={() => void load()} disabled={loading}>
               {loading ? <span className="spinner" /> : <Icon name="history" />}
-              {loading ? 'Checking' : 'Check again'}
+              {loading ? tr('Checking') : tr('Check again')}
             </button>
           </div>
         </div>
@@ -241,9 +241,9 @@ export default function Protection() {
 
       <section className="card-w panel rise" style={{ animationDelay: '0.12s' }}>
         <div className="sy-sec-head">
-          <h2>Status</h2>
+          <h2>{tr('Status')}</h2>
           <span className="grow" />
-          <span className={`sy-count${issues ? ' sy-count-warn' : ''}`}>{issues === 0 ? 'All good' : `${issues} to look at`}</span>
+          <span className={`sy-count${issues ? ' sy-count-warn' : ''}`}>{issues === 0 ? tr('All good') : tr('{issues} to look at', { issues })}</span>
         </div>
         <div className="list sy-status">
           {rows.map((r) => (
@@ -266,7 +266,7 @@ export default function Protection() {
       {status.notes.length > 0 && (
         <section className="card-w panel rise" style={{ animationDelay: '0.18s' }}>
           <div className="sy-sec-head">
-            <h2>Notes</h2>
+            <h2>{tr('Notes')}</h2>
           </div>
           <ul className="sy-notes">
             {status.notes.map((n, i) => (

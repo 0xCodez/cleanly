@@ -3,6 +3,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import type { FeedbackPayload, FeedbackResult, SystemInfo } from '../../shared/types';
 import { FEEDBACK_EMAIL, FEEDBACK_ENDPOINT } from '../config';
+import { tr } from '../../shared/i18n';
 
 const KINDS: readonly FeedbackPayload['kind'][] = ['idea', 'bug', 'love'];
 const EMAIL_RE = /^[^\s@<>()[\]\\,;:"]+@[^\s@<>()[\]\\,;:"]+\.[a-z]{2,}$/i;
@@ -17,23 +18,23 @@ interface CleanFeedback {
 }
 
 function validate(payload: FeedbackPayload): CleanFeedback {
-  if (typeof payload !== 'object' || payload === null) throw new Error('Invalid feedback.');
-  if (!KINDS.includes(payload.kind)) throw new Error('Please pick what kind of feedback this is.');
+  if (typeof payload !== 'object' || payload === null) throw new Error(tr('Invalid feedback.'));
+  if (!KINDS.includes(payload.kind)) throw new Error(tr('Please pick what kind of feedback this is.'));
 
   const message = typeof payload.message === 'string' ? payload.message.replace(/\r\n/g, '\n').trim() : '';
-  if (message.length < 3) throw new Error('Please write a little more so we know what you mean.');
-  if (message.length > 4000) throw new Error('That message is a bit long. Please keep it under 4000 characters.');
+  if (message.length < 3) throw new Error(tr('Please write a little more so we know what you mean.'));
+  if (message.length > 4000) throw new Error(tr('That message is a bit long. Please keep it under 4000 characters.'));
 
   let rating: number | null = null;
   if (payload.rating !== null && payload.rating !== undefined) {
-    if (!Number.isInteger(payload.rating) || payload.rating < 1 || payload.rating > 5) throw new Error('Rating must be from 1 to 5.');
+    if (!Number.isInteger(payload.rating) || payload.rating < 1 || payload.rating > 5) throw new Error(tr('Rating must be from 1 to 5.'));
     rating = payload.rating;
   }
 
   let email: string | undefined;
   if (typeof payload.email === 'string' && payload.email.trim()) {
     email = payload.email.trim();
-    if (email.length > 254 || !EMAIL_RE.test(email)) throw new Error('That email address does not look right.');
+    if (email.length > 254 || !EMAIL_RE.test(email)) throw new Error(tr('That email address does not look right.'));
   }
 
   return { kind: payload.kind, message, rating, email, includeSystemInfo: payload.includeSystemInfo === true };
@@ -66,14 +67,14 @@ async function viaEndpoint(fb: CleanFeedback, sys: SystemInfo): Promise<Feedback
       signal: AbortSignal.timeout(15_000),
     });
   } catch {
-    throw new Error('Could not send feedback. Check your internet connection and try again.');
+    throw new Error(tr('Could not send feedback. Check your internet connection and try again.'));
   }
   if (!res.ok) {
     const body: unknown = await res.json().catch(() => null);
     const msg = typeof body === 'object' && body !== null && 'error' in body && typeof body.error === 'string' ? body.error : null;
-    throw new Error(msg ?? `Could not send feedback (${res.status}). Please try again later.`);
+    throw new Error(msg ?? tr('Could not send feedback ({status}). Please try again later.', { status: res.status }));
   }
-  return { ok: true, via: 'endpoint', message: 'Sent. Thanks for helping make Cleanly better!' };
+  return { ok: true, via: 'endpoint', message: tr('Sent. Thanks for helping make Cleanly better!') };
 }
 
 async function viaEmail(fb: CleanFeedback, sys: SystemInfo): Promise<FeedbackResult> {
@@ -87,9 +88,9 @@ async function viaEmail(fb: CleanFeedback, sys: SystemInfo): Promise<FeedbackRes
   try {
     await shell.openExternal(url);
   } catch {
-    throw new Error(`Could not open your mail app. You can write to ${FEEDBACK_EMAIL} directly.`);
+    throw new Error(tr('Could not open your mail app. You can write to {FEEDBACK_EMAIL} directly.', { FEEDBACK_EMAIL }));
   }
-  return { ok: true, via: 'email', message: 'Your mail app is open with the message ready to send.' };
+  return { ok: true, via: 'email', message: tr('Your mail app is open with the message ready to send.') };
 }
 
 async function saveLocally(fb: CleanFeedback, sys: SystemInfo): Promise<FeedbackResult> {
@@ -106,9 +107,9 @@ async function saveLocally(fb: CleanFeedback, sys: SystemInfo): Promise<Feedback
     await fs.mkdir(dir, { recursive: true });
     await fs.writeFile(path.join(dir, `${stamp}.json`), JSON.stringify(record, null, 2), { encoding: 'utf8', flag: 'wx' });
   } catch {
-    throw new Error('Could not save your feedback on this computer.');
+    throw new Error(tr('Could not save your feedback on this computer.'));
   }
-  return { ok: true, via: 'saved', message: 'Saved on this computer. Thanks!' };
+  return { ok: true, via: 'saved', message: tr('Saved on this computer. Thanks!') };
 }
 
 export async function sendFeedback(payload: FeedbackPayload, sys: SystemInfo): Promise<FeedbackResult> {

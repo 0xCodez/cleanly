@@ -5,6 +5,7 @@ import { Flow } from '../components/Flow';
 import { Icon } from '../components/Icon';
 import { CleanButton, Empty, ScreenHead, Segmented } from '../components/ui';
 import { useStore } from '../state';
+import { tr } from '../../shared/i18n';
 import './support.css';
 
 const NAME_MAX = 60;
@@ -35,10 +36,10 @@ function currencySymbol(currency: string): string {
 /** Returns the amount, or an error message for the custom field. */
 function parseCustom(raw: string, profile: TipsProfile): number | string {
   const text = raw.trim().replace(',', '.');
-  if (!/^\d+(\.\d{0,2})?$/.test(text)) return 'Use a number like 15 or 7.50';
+  if (!/^\d+(\.\d{0,2})?$/.test(text)) return tr('Use a number like 15 or 7.50');
   const n = Number(text);
-  if (n < profile.min) return `The minimum is ${formatMoney(profile.min, profile.currency)}`;
-  if (n > profile.max) return `The maximum is ${formatMoney(profile.max, profile.currency)}`;
+  if (n < profile.min) return tr('The minimum is {amount}', { amount: formatMoney(profile.min, profile.currency) });
+  if (n > profile.max) return tr('The maximum is {amount}', { amount: formatMoney(profile.max, profile.currency) });
   return Math.round(n * 100) / 100;
 }
 
@@ -95,7 +96,7 @@ export default function Support() {
       setPulse((n) => n + 1);
     } catch (e) {
       const offline = typeof navigator !== 'undefined' && !navigator.onLine;
-      toast(offline ? 'You seem to be offline. Connect and try again.' : e instanceof Error && e.message ? e.message : 'Could not open checkout', 'err');
+      toast(offline ? tr('You seem to be offline. Connect and try again.') : e instanceof Error && e.message ? e.message : tr('Could not open checkout'), 'err');
     } finally {
       setBusy(false);
     }
@@ -107,7 +108,7 @@ export default function Support() {
     try {
       await api.openExternal(checkoutUrl);
     } catch {
-      toast('Could not open your browser', 'err');
+      toast(tr('Could not open your browser'), 'err');
     } finally {
       setReopening(false);
     }
@@ -117,40 +118,40 @@ export default function Support() {
 
   return (
     <div className="screen">
-      <ScreenHead title="Support Cleanly" sub="Cleanly is free, with no ads and no upsells. If it helped, a small tip keeps it that way." />
+      <ScreenHead title={tr('Support Cleanly')} sub={tr('Cleanly is free, with no ads and no upsells. If it helped, a small tip keeps it that way.')} />
 
       <div className="sp-grid">
-        <section className="sp-hero card-w rise" style={{ animationDelay: '0.06s' }} aria-label="About tips">
+        <section className="sp-hero card-w rise" style={{ animationDelay: '0.06s' }} aria-label={tr('About tips')}>
           <div className="sp-plume">
             <Flow mode="plume" calm={!!checkoutUrl} pulse={pulse} />
           </div>
           <div className="sp-hero-in">
             <span className="eyebrow">
               <span className="dot" />
-              INDEPENDENT · AD-FREE
+              {tr('INDEPENDENT · AD-FREE')}
             </span>
-            <h2>Keep Cleanly free</h2>
-            <p>Cleanly costs nothing and never will. Tips keep it free of ads and pay for the time that goes into new features and fixes.</p>
+            <h2>{tr('Keep Cleanly free')}</h2>
+            <p>{tr('Cleanly costs nothing and never will. Tips keep it free of ads and pay for the time that goes into new features and fixes.')}</p>
             <ul className="sp-perks">
               <li>
                 <Icon name="shield" />
-                No ads, no tracking, no paywalls
+                {tr('No ads, no tracking, no paywalls')}
               </li>
               <li>
                 <Icon name="spark" />
-                New features, shaped by your feedback
+                {tr('New features, shaped by your feedback')}
               </li>
               <li>
                 <Icon name="heart" />
-                Built independently, with care
+                {tr('Built independently, with care')}
               </li>
             </ul>
             {profile && (
               <div className="sp-amount" aria-live="polite">
-                <div className="label">{checkoutUrl ? 'Thank you' : 'Your tip'}</div>
+                <div className="label">{checkoutUrl ? tr('Thank you') : tr('Your tip')}</div>
                 <div className="sp-big">
                   {money ?? '—'}
-                  {monthly && <small> / month</small>}
+                  {monthly && <small> {tr('/ month')}</small>}
                 </div>
                 {supporters > 0 && (
                   <span className="sp-supporters">
@@ -159,7 +160,7 @@ export default function Support() {
                       <i />
                       <i />
                     </span>
-                    {supporters.toLocaleString('en-US')} {supporters === 1 ? 'person has' : 'people have'} chipped in
+                    {tr('{count} {count|person has|people have} chipped in', { count: supporters.toLocaleString('en-US') })}
                   </span>
                 )}
               </div>
@@ -167,9 +168,9 @@ export default function Support() {
           </div>
         </section>
 
-        <section className="card-w sp-form rise" style={{ animationDelay: '0.12s' }} aria-label="Choose a tip" aria-busy={load.state === 'loading'}>
+        <section className="card-w sp-form rise" style={{ animationDelay: '0.12s' }} aria-label={tr('Choose a tip')} aria-busy={load.state === 'loading'}>
           {load.state === 'loading' && (
-            <div className="sp-skel" aria-label="Loading">
+            <div className="sp-skel" aria-label={tr('Loading')}>
               <i className="short" />
               <i />
               <i />
@@ -182,12 +183,12 @@ export default function Support() {
           {load.state === 'error' && (
             <Empty
               icon="cloud"
-              title="Can't reach the tip jar"
-              text={load.offline ? 'You seem to be offline. Connect to the internet and try again.' : 'Something went wrong while loading. Please try again in a moment.'}
+              title={tr("Can't reach the tip jar")}
+              text={load.offline ? tr('You seem to be offline. Connect to the internet and try again.') : tr('Something went wrong while loading. Please try again in a moment.')}
             >
               <button type="button" className="btn" onClick={() => void fetchProfile()}>
                 <Icon name="arrow" />
-                Try again
+                {tr('Try again')}
               </button>
             </Empty>
           )}
@@ -197,18 +198,22 @@ export default function Support() {
               <span className="sp-badge mint">
                 <Icon name="heart" />
               </span>
-              <h3>Checkout opened in your browser</h3>
+              <h3>{tr('Checkout opened in your browser')}</h3>
               <p>
-                Finish your {money}
-                {monthly ? ' monthly' : ''} tip on the secure Stripe page. Thank you for keeping Cleanly free.
+                {tr(
+                  monthly
+                    ? 'Finish your {amount} monthly tip on the secure Stripe page. Thank you for keeping Cleanly free.'
+                    : 'Finish your {amount} tip on the secure Stripe page. Thank you for keeping Cleanly free.',
+                  { amount: money ?? '' },
+                )}
               </p>
               <div className="row-btns">
                 <button type="button" className="btn" onClick={() => void openAgain()} disabled={reopening}>
                   {reopening ? <span className="spinner" style={{ width: 14, height: 14 }} /> : <Icon name="globe" />}
-                  Open again
+                  {tr('Open again')}
                 </button>
                 <button type="button" className="btn ghost" onClick={() => setCheckoutUrl(null)}>
-                  Change amount
+                  {tr('Change amount')}
                 </button>
               </div>
             </div>
@@ -218,14 +223,14 @@ export default function Support() {
             <>
               <div className="sp-section">
                 <div className="sp-section-head">
-                  <b id="sp-amount-label">Amount</b>
+                  <b id="sp-amount-label">{tr('Amount')}</b>
                   <Segmented
-                    label="Tip frequency"
+                    label={tr('Tip frequency')}
                     value={monthly ? 'monthly' : 'once'}
                     onChange={(v) => setMonthly(v === 'monthly')}
                     options={[
-                      { value: 'once', label: 'One-time' },
-                      { value: 'monthly', label: 'Monthly' },
+                      { value: 'once', label: tr('One-time') },
+                      { value: 'monthly', label: tr('Monthly') },
                     ]}
                   />
                 </div>
@@ -246,7 +251,7 @@ export default function Support() {
                   ))}
                 </div>
                 <label className="field">
-                  <span>Or your own amount</span>
+                  <span>{tr('Or your own amount')}</span>
                   <span className="sp-custom">
                     <span className="cur" aria-hidden="true">
                       {symbol}
@@ -266,7 +271,7 @@ export default function Support() {
                     />
                   </span>
                   <span id="sp-custom-hint" className={`sp-hint${customError ? ' err' : ''}`}>
-                    {customError ?? `Anything from ${formatMoney(profile.min, profile.currency)} to ${formatMoney(profile.max, profile.currency)}`}
+                    {customError ?? tr('Anything from {amount} to {amount2}', { amount: formatMoney(profile.min, profile.currency), amount2: formatMoney(profile.max, profile.currency) })}
                   </span>
                 </label>
               </div>
@@ -274,14 +279,14 @@ export default function Support() {
               <div className="sp-two">
                 <label className="field">
                   <span className="sp-section-head">
-                    <span>Your name (optional)</span>
+                    <span>{tr('Your name (optional)')}</span>
                     {name.length > NAME_MAX - 15 && <span className="sp-count">{`${name.length}/${NAME_MAX}`}</span>}
                   </span>
-                  <input className="input" value={name} maxLength={NAME_MAX} placeholder="How we can thank you" onChange={(e) => setName(e.target.value)} />
+                  <input className="input" value={name} maxLength={NAME_MAX} placeholder={tr('How we can thank you')} onChange={(e) => setName(e.target.value)} />
                 </label>
                 <label className="field">
                   <span className="sp-section-head">
-                    <span>A note (optional)</span>
+                    <span>{tr('A note (optional)')}</span>
                     <span className={`sp-count${message.length > MESSAGE_MAX - 30 ? ' near' : ''}`}>{`${message.length}/${MESSAGE_MAX}`}</span>
                   </span>
                   <textarea
@@ -289,7 +294,7 @@ export default function Support() {
                     value={message}
                     maxLength={MESSAGE_MAX}
                     rows={3}
-                    placeholder="Say hi, or tell us what to build next"
+                    placeholder={tr('Say hi, or tell us what to build next')}
                     onChange={(e) => setMessage(e.target.value)}
                   />
                 </label>
@@ -298,18 +303,18 @@ export default function Support() {
               <div className="sp-actions">
                 <CleanButton
                   icon="heart"
-                  label={valid && money ? `Tip ${money}${monthly ? ' / month' : ''}` : 'Tip'}
-                  sub={monthly ? 'Cancel anytime' : 'Secure checkout'}
+                  label={valid && money ? tr(monthly ? 'Tip {amount} / month' : 'Tip {amount}', { amount: money }) : tr('Tip')}
+                  sub={monthly ? tr('Cancel anytime') : tr('Secure checkout')}
                   busy={busy}
                   disabled={!valid}
                   onClick={() => void startTip()}
                 />
-                <span className="sp-hint">{monthly ? 'Billed monthly until you cancel.' : 'Opens Stripe Checkout in your browser.'}</span>
+                <span className="sp-hint">{monthly ? tr('Billed monthly until you cancel.') : tr('Opens Stripe Checkout in your browser.')}</span>
               </div>
 
               <div className="sp-foot">
                 <Icon name="lock" />
-                <span>Payments are handled by Stripe via beyond-media.ai. Cleanly never sees your card.</span>
+                <span>{tr('Payments are handled by Stripe via beyond-media.ai. Cleanly never sees your card.')}</span>
               </div>
             </>
           )}

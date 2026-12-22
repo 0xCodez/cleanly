@@ -6,6 +6,7 @@ import os from 'node:os';
 import path from 'node:path';
 import type { InstalledApp } from '../../shared/types';
 import { regQuery, type RegKey } from './startup';
+import { tr } from '../../shared/i18n';
 
 interface RunResult {
   ok: boolean;
@@ -210,7 +211,7 @@ function normalizeCommand(raw: string): string {
 async function uninstallWindows(id: string): Promise<{ ok: boolean; message: string }> {
   if (winCommands.size === 0) await listWindows();
   const command = winCommands.get(id);
-  if (!command) return { ok: false, message: 'This app has no uninstaller' };
+  if (!command) return { ok: false, message: tr('This app has no uninstaller') };
   return new Promise((resolve) => {
     let settled = false;
     const done = (r: { ok: boolean; message: string }) => {
@@ -221,13 +222,13 @@ async function uninstallWindows(id: string): Promise<{ ok: boolean; message: str
     try {
       // shell:true is limited to this registry-sourced string; renderer input never reaches it.
       const child = spawn(normalizeCommand(command), { shell: true, detached: true, stdio: 'ignore', windowsHide: false });
-      child.once('error', () => done({ ok: false, message: 'Could not start the uninstaller' }));
+      child.once('error', () => done({ ok: false, message: tr('Could not start the uninstaller') }));
       child.once('spawn', () => {
         child.unref();
-        done({ ok: true, message: 'The uninstaller is open' });
+        done({ ok: true, message: tr('The uninstaller is open') });
       });
     } catch {
-      done({ ok: false, message: 'Could not start the uninstaller' });
+      done({ ok: false, message: tr('Could not start the uninstaller') });
     }
   });
 }
@@ -368,18 +369,18 @@ function isAllowedAppPath(p: string): boolean {
 async function uninstallMac(id: string): Promise<{ ok: boolean; message: string }> {
   if (macPaths.size === 0) await listMac();
   const appPath = macPaths.get(id);
-  if (!appPath || !isAllowedAppPath(appPath)) return { ok: false, message: 'This app cannot be removed from Cleanly' };
+  if (!appPath || !isAllowedAppPath(appPath)) return { ok: false, message: tr('This app cannot be removed from Cleanly') };
   try {
     await fs.lstat(appPath);
   } catch {
-    return { ok: false, message: 'The app is already gone' };
+    return { ok: false, message: tr('The app is already gone') };
   }
   try {
     await shell.trashItem(appPath);
     macPaths.delete(id);
-    return { ok: true, message: 'Moved to Trash. You can put it back from there' };
+    return { ok: true, message: tr('Moved to Trash. You can put it back from there') };
   } catch {
-    return { ok: false, message: 'macOS needs your permission. Drag the app to the Trash in Finder' };
+    return { ok: false, message: tr('macOS needs your permission. Drag the app to the Trash in Finder') };
   }
 }
 
@@ -397,8 +398,8 @@ export async function listApps(): Promise<InstalledApp[]> {
 }
 
 export async function uninstallApp(id: string): Promise<{ ok: boolean; message: string }> {
-  if (typeof id !== 'string') return { ok: false, message: 'Invalid request' };
+  if (typeof id !== 'string') return { ok: false, message: tr('Invalid request') };
   if (process.platform === 'win32') return uninstallWindows(id);
   if (process.platform === 'darwin') return uninstallMac(id);
-  return { ok: false, message: 'Uninstalling is not supported on this system' };
+  return { ok: false, message: tr('Uninstalling is not supported on this system') };
 }

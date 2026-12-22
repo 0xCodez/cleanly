@@ -7,6 +7,7 @@ import { Icon } from '../components/Icon';
 import { CleanButton, Progress } from '../components/ui';
 import { formatBytes, splitBytes, sum, timeAgo } from '../lib/format';
 import { useStore } from '../state';
+import { dateLocale, tr } from '../../shared/i18n';
 import './SmartScan.css';
 
 const UNITS = ['B', 'KB', 'MB', 'GB', 'TB'];
@@ -172,8 +173,8 @@ export default function SmartScan() {
     setArmed(false);
     const res = await cleanJunk(safeIds);
     if (!res) return;
-    const note = res.skipped.length ? ` · ${res.skipped.slice(0, 2).join(', ')}` : res.failed ? ` · ${res.failed} in use, skipped` : '';
-    toast(`Freed ${formatBytes(res.freed)}${note}`);
+    const note = res.skipped.length ? ` · ${res.skipped.slice(0, 2).join(', ')}` : res.failed ? tr(' · {failed} in use, skipped', { failed: res.failed }) : '';
+    toast(tr('Freed {size}{note}', { size: formatBytes(res.freed), note }));
   }, [canClean, settings, armed, cleanJunk, safeIds, toast]);
 
   const rescan = useCallback(() => {
@@ -204,37 +205,37 @@ export default function SmartScan() {
   let eyebrow: string;
   let dot = '';
   if (cleaning) {
-    eyebrow = phase ? `Cleaning · ${phase}` : 'Cleaning…';
+    eyebrow = phase ? tr('Cleaning · {phase}', { phase }) : tr('Cleaning…');
     dot = 'busy';
   } else if (scanning) {
-    eyebrow = phase ? `Scanning · ${phase}` : 'Scanning…';
+    eyebrow = phase ? tr('Scanning · {phase}', { phase }) : tr('Scanning…');
     dot = 'busy';
   } else if (afterClean && cleanedAt !== null) {
-    eyebrow = `${allClear ? 'All clear' : 'Cleaned'} · ${timeAgo(cleanedAt, now)}`;
+    eyebrow = tr(allClear ? 'All clear · {time}' : 'Cleaned · {time}', { time: timeAgo(cleanedAt, now) });
   } else if (lastScanAt) {
-    eyebrow = `Scan complete · ${new Date(lastScanAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`;
+    eyebrow = tr('Scan complete · {time}', { time: new Date(lastScanAt).toLocaleTimeString(dateLocale(), { hour: '2-digit', minute: '2-digit' }) });
   } else {
-    eyebrow = 'Not scanned yet';
+    eyebrow = tr('Not scanned yet');
     dot = 'idle';
   }
 
   const busyProgress = (scanning || cleaning) && progress && progress.total > 0 ? progress.done / progress.total : undefined;
 
   let hint: string;
-  if (cleaning) hint = 'Deleting caches and temp files…';
-  else if (scanning) hint = 'Looking for caches and temp files…';
-  else if (armed) hint = 'Caches are deleted for good · press again';
-  else if (itemCount) hint = `${itemCount.toLocaleString('en-US')} items · ${safeIds.length} ${safeIds.length === 1 ? 'group' : 'groups'} · ↵ to clean`;
-  else if (lastScanAt) hint = 'Nothing safe to remove right now';
-  else hint = 'Run a scan to see what can go';
+  if (cleaning) hint = tr('Deleting caches and temp files…');
+  else if (scanning) hint = tr('Looking for caches and temp files…');
+  else if (armed) hint = tr('Caches are deleted for good · press again');
+  else if (itemCount) hint = tr('{items} items · {count} {count|group|groups} · ↵ to clean', { items: itemCount.toLocaleString('en-US'), count: safeIds.length });
+  else if (lastScanAt) hint = tr('Nothing safe to remove right now');
+  else hint = tr('Run a scan to see what can go');
 
-  let ctaLabel = 'Clean';
-  let ctaSub = reclaimable > 0 ? formatBytes(reclaimable) : 'Nothing to clean';
-  if (cleaning) [ctaLabel, ctaSub] = ['Cleaning', formatBytes(reclaimable)];
-  else if (scanning) [ctaLabel, ctaSub] = ['Scanning', phase ?? 'one moment'];
-  else if (armed) [ctaLabel, ctaSub] = ['Clean now?', `${formatBytes(reclaimable)} for good`];
-  else if (nothingLeft) [ctaLabel, ctaSub] = ['Rescan', allClear ? 'all clear' : 'nothing to clean'];
-  else if (!lastScanAt) [ctaLabel, ctaSub] = ['Scan', 'find junk'];
+  let ctaLabel = tr('Clean');
+  let ctaSub = reclaimable > 0 ? formatBytes(reclaimable) : tr('Nothing to clean');
+  if (cleaning) [ctaLabel, ctaSub] = [tr('Cleaning'), formatBytes(reclaimable)];
+  else if (scanning) [ctaLabel, ctaSub] = [tr('Scanning'), phase ?? tr('one moment')];
+  else if (armed) [ctaLabel, ctaSub] = [tr('Clean now?'), tr('{size} for good', { size: formatBytes(reclaimable) })];
+  else if (nothingLeft) [ctaLabel, ctaSub] = [tr('Rescan'), allClear ? tr('all clear') : tr('nothing to clean')];
+  else if (!lastScanAt) [ctaLabel, ctaSub] = [tr('Scan'), tr('find junk')];
 
   const ctaAction = nothingLeft || (!lastScanAt && !scanning) ? rescan : clean;
   const ctaDisabled = !nothingLeft && !!lastScanAt && !canClean;
@@ -248,7 +249,7 @@ export default function SmartScan() {
     if (rest.length) {
       out.push({
         id: '__more',
-        name: `+${rest.length} more`,
+        name: tr('+{count} more', { count: rest.length }),
         size: sum(rest.map((n) => n.size)),
         icon: 'more',
         badge: badge(sum(rest.map((n) => n.reclaimable))),
@@ -277,12 +278,12 @@ export default function SmartScan() {
     ? ''
     : usageKnown
       ? stale
-        ? `${stale} not used for 6+ months`
-        : 'All used in the last 6 months'
-      : 'Installed on this computer';
+        ? tr('{stale} not used for 6+ months', { stale })
+        : tr('All used in the last 6 months')
+      : tr('Installed on this computer');
 
   const prot = protection.data;
-  const protSub = prot ? (prot.notes[0] ?? `${prot.provider} is ${prot.enabled ? 'on' : 'off'}`) : '';
+  const protSub = prot ? (prot.notes[0] ?? tr(prot.enabled ? '{provider} is on' : '{provider} is off', { provider: prot.provider })) : '';
   const openProtection = () => go('protection');
   const onProtKey = (e: ReactKeyboardEvent) => {
     if (e.key === 'Enter' || e.key === ' ') {
@@ -294,7 +295,7 @@ export default function SmartScan() {
   return (
     <div className="screen home">
       <div className="home-top">
-        <section className="hero card-w rise" style={delay(0.08)} aria-label="Scan result">
+        <section className="hero card-w rise" style={delay(0.08)} aria-label={tr('Scan result')}>
           <div className="hero-plume">
             <Flow mode="plume" calm={afterClean} pulse={cleanPulse} />
           </div>
@@ -303,11 +304,11 @@ export default function SmartScan() {
               <span className={`dot ${dot}`} />
               <span className="eyebrow-t">{eyebrow}</span>
             </span>
-            <h1>{afterClean ? 'Left to clean' : 'Ready to reclaim'}</h1>
+            <h1>{afterClean ? tr('Left to clean') : tr('Ready to reclaim')}</h1>
             <div className="big" aria-live="polite">
               <span>{big.value}</span> <small>{big.unit}</small>
             </div>
-            <p>Caches and temp files are deleted for good — they rebuild themselves. Your own files always go to Trash.</p>
+            <p>{tr('Caches and temp files are deleted for good — they rebuild themselves. Your own files always go to Trash.')}</p>
             <div className="actions">
               <CleanButton
                 label={ctaLabel}
@@ -320,7 +321,7 @@ export default function SmartScan() {
               />
               <div className="act-text">
                 <button type="button" className="link" onClick={() => go('cleanup')}>
-                  Review what gets removed <Icon name="arrow" size={16} />
+                  {tr('Review what gets removed')} <Icon name="arrow" size={16} />
                 </button>
                 <span className="hint">{hint}</span>
                 {(scanning || cleaning) && (
@@ -330,7 +331,7 @@ export default function SmartScan() {
                 )}
                 {armed && (
                   <button type="button" className="cancel" onClick={() => setArmed(false)}>
-                    Cancel
+                    {tr('Cancel')}
                   </button>
                 )}
               </div>
@@ -338,11 +339,11 @@ export default function SmartScan() {
           </div>
         </section>
 
-        <section className="map card-w rise" style={delay(0.16)} aria-label="Space map">
+        <section className="map card-w rise" style={delay(0.16)} aria-label={tr('Space map')}>
           <div className="map-head">
-            <b>Space map</b>
+            <b>{tr('Space map')}</b>
             <button type="button" className="link" onClick={() => go('spaces')}>
-              Open ›
+              {tr('Open ›')}
             </button>
           </div>
           <div className="map-body">
@@ -350,12 +351,12 @@ export default function SmartScan() {
               bubbles.length ? (
                 <Bubbles items={bubbles} onSelect={() => go('spaces')} />
               ) : (
-                <div className="map-empty">No folders to show yet</div>
+                <div className="map-empty">{tr('No folders to show yet')}</div>
               )
             ) : spacesError && !spacesScanning ? (
               <div className="map-empty">
                 <button type="button" className="btn small" onClick={() => void scanSpaces()}>
-                  <Icon name="scan" /> Measure again
+                  <Icon name="scan" /> {tr('Measure again')}
                 </button>
               </div>
             ) : (
@@ -373,17 +374,17 @@ export default function SmartScan() {
               hasBadges ? (
                 <>
                   <i className="hot-key" />
-                  <span>Badge: space you can free there</span>
+                  <span>{tr('Badge: space you can free there')}</span>
                 </>
               ) : (
-                <span>{afterClean ? 'No folders left to clean' : 'Sized by how much space they take'}</span>
+                <span>{afterClean ? tr('No folders left to clean') : tr('Sized by how much space they take')}</span>
               )
             ) : spacesError && !spacesScanning ? (
-              <span>Could not measure your folders</span>
+              <span>{tr('Could not measure your folders')}</span>
             ) : (
               <>
                 <span className="spinner" />
-                <span>Measuring folders…</span>
+                <span>{tr('Measuring folders…')}</span>
               </>
             )}
           </div>
@@ -400,7 +401,7 @@ export default function SmartScan() {
             <span className="glass-ico">
               <Icon name="broom" />
             </span>
-            <b>Cleanup</b>
+            <b>{tr('Cleanup')}</b>
           </div>
           <div className="lc-num">
             {junk ? (
@@ -412,27 +413,27 @@ export default function SmartScan() {
               <span className="lc-skel" />
             )}
           </div>
-          <div className="lc-sub">{allClear ? 'Caches & temp files removed' : 'Caches · temp files · trash'}</div>
+          <div className="lc-sub">{allClear ? tr('Caches & temp files removed') : tr('Caches · temp files · trash')}</div>
           <div className="lc-foot">
             {allClear ? (
               <span className="pill done">
                 <Icon name="check" />
-                Removed
+                {tr('Removed')}
               </span>
             ) : (
               <button type="button" className="pill" onClick={() => void clean()} disabled={!canClean}>
                 {cleaning ? (
                   <>
                     <span className="spinner pill-spin" />
-                    Removing
+                    {tr('Removing')}
                   </>
                 ) : armed ? (
                   <>
-                    Confirm <Icon name="check" />
+                    {tr('Confirm')} <Icon name="check" />
                   </>
                 ) : (
                   <>
-                    Remove <Icon name="arrow" />
+                    {tr('Remove')} <Icon name="arrow" />
                   </>
                 )}
               </button>
@@ -446,13 +447,13 @@ export default function SmartScan() {
             <span className="glass-ico">
               <Icon name="gauge" />
             </span>
-            <b>Speed</b>
+            <b>{tr('Speed')}</b>
           </div>
           <div className="lc-num">
             {startupItems ? (
               <>
                 <strong>{heavy}</strong>
-                <em>{heavy === 1 ? 'heavy app' : 'heavy apps'}</em>
+                <em>{tr('{count|heavy app|heavy apps}', { count: heavy })}</em>
               </>
             ) : startup.error ? (
               <strong>—</strong>
@@ -462,16 +463,16 @@ export default function SmartScan() {
           </div>
           <div className="lc-sub">
             {startupItems
-              ? `At login · ${enabledItems.length} of ${startupItems.length} items on`
+              ? tr('At login · {count} of {count2} items on', { count: enabledItems.length, count2: startupItems.length })
               : startup.error
-                ? 'Could not read login items'
-                : 'Checking login items…'}
+                ? tr('Could not read login items')
+                : tr('Checking login items…')}
           </div>
           <div className="lc-foot">
             <button
               type="button"
               className={`slider${startupItems ? '' : ' loading'}`}
-              aria-label="Manage apps that start at login"
+              aria-label={tr('Manage apps that start at login')}
               onClick={() => go('speed')}
             >
               <span className="fill" style={sliderFill} />
@@ -485,7 +486,7 @@ export default function SmartScan() {
           style={delay(0.36)}
           role="button"
           tabIndex={0}
-          aria-label="Open Protection"
+          aria-label={tr('Open Protection')}
           onClick={openProtection}
           onKeyDown={onProtKey}
         >
@@ -494,7 +495,7 @@ export default function SmartScan() {
             <span className="glass-ico">
               <Icon name="shield" />
             </span>
-            <b>Protection</b>
+            <b>{tr('Protection')}</b>
           </div>
           <div className="lc-num">
             {prot ? (
@@ -509,7 +510,7 @@ export default function SmartScan() {
             )}
           </div>
           <div className="lc-sub" title={protSub}>
-            {prot ? protSub : protection.error ? 'Could not read protection status' : 'Checking protection…'}
+            {prot ? protSub : protection.error ? tr('Could not read protection status') : tr('Checking protection…')}
           </div>
           <div className="lc-foot parts" aria-hidden="true">
             {PARTICLES.map((s, i) => (
@@ -525,13 +526,13 @@ export default function SmartScan() {
             <span className="glass-ico">
               <Icon name="apps" />
             </span>
-            <b>Applications</b>
+            <b>{tr('Applications')}</b>
           </div>
           <div className="lc-num">
             {appList ? (
               <>
                 <strong>{appList.length}</strong>
-                <em>{appList.length === 1 ? 'app' : 'apps'}</em>
+                <em>{tr('{count|app|apps}', { count: appList.length })}</em>
               </>
             ) : apps.error ? (
               <strong>—</strong>
@@ -539,10 +540,10 @@ export default function SmartScan() {
               <span className="lc-skel" />
             )}
           </div>
-          <div className="lc-sub">{appList ? appsSub : apps.error ? 'Could not list apps' : 'Listing installed apps…'}</div>
+          <div className="lc-sub">{appList ? appsSub : apps.error ? tr('Could not list apps') : tr('Listing installed apps…')}</div>
           <div className="lc-foot">
             <button type="button" className="pill" onClick={() => go('apps')}>
-              Review <Icon name="arrow" />
+              {tr('Review')} <Icon name="arrow" />
             </button>
           </div>
         </article>

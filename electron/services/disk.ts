@@ -3,6 +3,7 @@ import { promises as fsp } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import type { DiskInfo } from '../../shared/types';
+import { getLanguage, tr, type Language } from '../../shared/i18n';
 
 const isWin = process.platform === 'win32';
 const isMac = process.platform === 'darwin';
@@ -56,7 +57,7 @@ const GENERIC_NAMES = /^(new volume|local disk|новый том|локальн�
 
 function windowsLabel(letter: string, volumeName: string): string {
   const name = volumeName.trim();
-  if (!name || GENERIC_NAMES.test(name)) return `Disk ${letter}:`;
+  if (!name || GENERIC_NAMES.test(name)) return tr('Disk {letter}:', { letter });
   return `${name} (${letter}:)`;
 }
 
@@ -109,7 +110,7 @@ async function windowsVolumes(): Promise<Volume[]> {
       if (!(await sizes(mount))) continue;
       const type = await run(sys32('fsutil.exe'), ['fsinfo', 'drivetype', `${letter}:`], 5000);
       const fixed = type !== null ? /fixed/i.test(type) : sameMount(mount, sys);
-      if (fixed) vols.push({ mount, label: `Disk ${letter}:`, system: sameMount(mount, sys) });
+      if (fixed) vols.push({ mount, label: tr('Disk {letter}:', { letter }), system: sameMount(mount, sys) });
     }
   }
 
@@ -123,7 +124,7 @@ async function windowsVolumes(): Promise<Volume[]> {
     }
     real.push(v);
   }
-  if (!real.some((v) => v.system)) real.push({ mount: sys, label: `Disk ${sys.charAt(0)}:`, system: true });
+  if (!real.some((v) => v.system)) real.push({ mount: sys, label: tr('Disk {value}:', { value: sys.charAt(0) }), system: true });
   return real;
 }
 
@@ -167,20 +168,21 @@ async function macVolumes(): Promise<Volume[]> {
   return vols;
 }
 
-let inventory: { at: number; vols: Promise<Volume[]> } | null = null;
+let inventory: { at: number; language: Language; vols: Promise<Volume[]> } | null = null;
 const INVENTORY_TTL = 30_000;
 
 function volumes(): Promise<Volume[]> {
   const now = Date.now();
-  if (inventory && now - inventory.at < INVENTORY_TTL) return inventory.vols;
+  // labels are translated, so a language change needs a fresh list
+  if (inventory && inventory.language === getLanguage() && now - inventory.at < INVENTORY_TTL) return inventory.vols;
   const probe = isWin ? windowsVolumes() : isMac ? macVolumes() : Promise.resolve<Volume[]>([{ mount: '/', label: '/', system: true }]);
   const vols = probe.catch((): Volume[] => {
     // do not cache a failure
     if (inventory?.vols === vols) inventory = null;
     const mount = systemMount();
-    return [{ mount, label: isWin ? `Disk ${mount.charAt(0)}:` : isMac ? 'Macintosh HD' : '/', system: true }];
+    return [{ mount, label: isWin ? tr('Disk {value}:', { value: mount.charAt(0) }) : isMac ? 'Macintosh HD' : '/', system: true }];
   });
-  inventory = { at: now, vols };
+  inventory = { at: now, language: getLanguage(), vols };
   return vols;
 }
 
@@ -225,7 +227,7 @@ export async function getDisk(): Promise<DiskInfo> {
   let label = mount;
   if (isWin) {
     const known = (await volumes().catch((): Volume[] => [])).find((v) => sameMount(v.mount, mount));
-    label = known?.label ?? `Disk ${mount.charAt(0)}:`;
+    label = known?.label ?? tr('Disk {value}:', { value: mount.charAt(0) });
   } else if (isMac) label = 'Macintosh HD';
   return { mount, label, total, free, used: Math.max(0, total - free), system: true };
 }

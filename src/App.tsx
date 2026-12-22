@@ -15,6 +15,7 @@ import SmartScan from './screens/SmartScan';
 import SpaceMap from './screens/SpaceMap';
 import Speed from './screens/Speed';
 import Support from './screens/Support';
+import { getLanguage } from '../shared/i18n';
 import { StoreProvider, useStore, type Screen } from './state';
 
 const SCREENS: Record<Screen, ComponentType> = {
@@ -51,7 +52,8 @@ function Shell() {
   const Current = SCREENS[screen];
 
   return (
-    <div className="app" data-bg={bg}>
+    // keyed by language: a change rebuilds every text on screen
+    <div className="app" data-bg={bg} key={getLanguage()}>
       {bg === 'mist' &&
         (theme === 'dark' ? (
           <BacklightGlow />

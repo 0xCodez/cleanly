@@ -2,6 +2,7 @@ import { execFile } from 'node:child_process';
 import { promises as fs } from 'node:fs';
 import path from 'node:path';
 import type { ProtectionStatus } from '../../shared/types';
+import { tr, type Message } from '../../shared/i18n';
 
 interface RunResult {
   ok: boolean;
@@ -17,13 +18,16 @@ function run(file: string, args: string[], timeout = 15000): Promise<RunResult> 
   });
 }
 
+const NETWORKS: Record<string, Message> = { Domain: 'Domain', Private: 'Private', Public: 'Public' };
+const networkName = (name = '') => (NETWORKS[name] ? tr(NETWORKS[name]) : name);
+
 const DAY = 24 * 60 * 60 * 1000;
 
 function age(ms: number): string {
   const days = Math.floor((Date.now() - ms) / DAY);
-  if (days <= 0) return 'today';
-  if (days === 1) return 'yesterday';
-  return `${days} days ago`;
+  if (days <= 0) return tr('today');
+  if (days === 1) return tr('yesterday');
+  return tr('{days} days ago', { days });
 }
 
 function freshness(ms: number | null, fresh: number, stale: number, points: number): number {
@@ -110,26 +114,26 @@ async function windowsStatus(): Promise<ProtectionStatus> {
     provider = thirdParty[0].name!;
     enabled = true;
     realtime = true;
-    notes.push(`${provider} is protecting this PC`);
-    notes.push(avUpToDate(thirdParty[0].state) ? 'Virus definitions are up to date' : 'Virus definitions may be out of date');
+    notes.push(tr('{provider} is protecting this PC', { provider }));
+    notes.push(avUpToDate(thirdParty[0].state) ? tr('Virus definitions are up to date') : tr('Virus definitions may be out of date'));
   } else if (mp) {
     enabled = defenderActive;
     realtime = defenderActive && Boolean(mp.RealTimeProtectionEnabled);
     definitionsUpdated = mp.SigUpdated ?? null;
     const scans = [mp.QuickScan, mp.FullScan].filter((t): t is number => typeof t === 'number');
     lastScan = scans.length ? Math.max(...scans) : null;
-    notes.push(enabled ? 'Antivirus is on' : 'Antivirus is off');
-    notes.push(realtime ? 'Real-time protection is on' : 'Real-time protection is off');
-    if (definitionsUpdated !== null) notes.push(`Virus definitions updated ${age(definitionsUpdated)}`);
-    notes.push(lastScan !== null ? `Last scan ${age(lastScan)}` : 'No scan on record yet');
+    notes.push(enabled ? tr('Antivirus is on') : tr('Antivirus is off'));
+    notes.push(realtime ? tr('Real-time protection is on') : tr('Real-time protection is off'));
+    if (definitionsUpdated !== null) notes.push(tr('Virus definitions updated {time}', { time: age(definitionsUpdated) }));
+    notes.push(lastScan !== null ? tr('Last scan {time}', { time: age(lastScan) }) : tr('No scan on record yet'));
   } else if (avs.length > 0) {
     const any = avs.find((a) => avIsOn(a.state)) ?? avs[0];
     provider = any.name ?? provider;
     enabled = avIsOn(any.state);
     realtime = enabled;
-    notes.push(enabled ? `${provider} is on` : `${provider} is off`);
+    notes.push(enabled ? tr('{provider} is on', { provider }) : tr('{provider} is off', { provider }));
   } else {
-    notes.push('Could not read antivirus status');
+    notes.push(tr('Could not read antivirus status'));
   }
 
   const profiles = asArray(raw.fw).filter((p) => p.Name);
@@ -139,11 +143,11 @@ async function windowsStatus(): Promise<ProtectionStatus> {
     const off = profiles.filter((p) => !p.Enabled);
     firewall = off.length === 0;
     firewallShare = (profiles.length - off.length) / profiles.length;
-    if (off.length === 0) notes.push('Firewall is on');
-    else if (off.length === profiles.length) notes.push('Firewall is off');
-    else for (const p of off) notes.push(`Firewall is off for ${p.Name} networks`);
+    if (off.length === 0) notes.push(tr('Firewall is on'));
+    else if (off.length === profiles.length) notes.push(tr('Firewall is off'));
+    else for (const p of off) notes.push(tr('Firewall is off for {name} networks', { name: networkName(p.Name) }));
   } else {
-    notes.push('Could not read firewall status');
+    notes.push(tr('Could not read firewall status'));
   }
 
   const score = Math.round(
@@ -191,18 +195,18 @@ async function macStatus(): Promise<ProtectionStatus> {
 
   const gkText = `${gk.stdout} ${gk.stderr}`;
   const gatekeeper: boolean | null = /assessments enabled/i.test(gkText) ? true : /assessments disabled/i.test(gkText) ? false : null;
-  notes.push(gatekeeper === null ? 'Could not read Gatekeeper status' : gatekeeper ? 'Gatekeeper is on' : 'Gatekeeper is off');
+  notes.push(gatekeeper === null ? tr('Could not read Gatekeeper status') : gatekeeper ? tr('Gatekeeper is on') : tr('Gatekeeper is off'));
 
   const fwText = fw.stdout;
   const firewall: boolean | null = /enabled|State = [12]/i.test(fwText) ? true : /disabled|State = 0/i.test(fwText) ? false : null;
-  notes.push(firewall === null ? 'Could not read firewall status' : firewall ? 'Firewall is on' : 'Firewall is off');
+  notes.push(firewall === null ? tr('Could not read firewall status') : firewall ? tr('Firewall is on') : tr('Firewall is off'));
 
   const sipText = sip.stdout;
   const sipOn: boolean | null = /status:\s*enabled/i.test(sipText) ? true : /status:\s*disabled/i.test(sipText) ? false : null;
-  if (sipOn !== null) notes.push(sipOn ? 'System Integrity Protection is on' : 'System Integrity Protection is off');
+  if (sipOn !== null) notes.push(sipOn ? tr('System Integrity Protection is on') : tr('System Integrity Protection is off'));
 
-  if (xp) notes.push(`XProtect${xp.version ? ` ${xp.version}` : ''} updated ${age(xp.updated)}`);
-  else notes.push('Could not find XProtect');
+  if (xp) notes.push(tr('{name} updated {time}', { name: xp.version ? `XProtect ${xp.version}` : 'XProtect', time: age(xp.updated) }));
+  else notes.push(tr('Could not find XProtect'));
 
   const enabled = Boolean(xp) && gatekeeper !== false;
   const score = Math.round(
@@ -236,13 +240,13 @@ export async function getProtection(): Promise<ProtectionStatus> {
     // Fall through to the unknown status below.
   }
   return {
-    provider: 'Unknown',
+    provider: tr('Unknown'),
     enabled: false,
     realtime: null,
     firewall: null,
     definitionsUpdated: null,
     lastScan: null,
     score: 0,
-    notes: ['Protection status is not available on this system'],
+    notes: [tr('Protection status is not available on this system')],
   };
 }

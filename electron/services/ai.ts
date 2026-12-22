@@ -3,6 +3,7 @@ import type { AiAdvice, AiContext, AiProvider } from '../../shared/types';
 import { askClaude } from './aiProviders/claude';
 import { askOpenAi } from './aiProviders/openai';
 import { getApiKey, getSettings } from './settings';
+import { tr } from '../../shared/i18n';
 
 /** What every provider receives. Providers return the raw parsed JSON; this module validates it. */
 export interface ProviderRequest {
@@ -130,7 +131,7 @@ function buildContext(ctx: AiContext): { data: Record<string, unknown>; known: S
 
 function parseAdvice(raw: unknown, known: Set<string>, provider: AiProvider): AiAdvice {
   if (!isRecord(raw) || typeof raw.answer !== 'string' || !raw.answer.trim()) {
-    throw new Error('The assistant sent an answer Cleanly could not read. Please try again.');
+    throw new Error(tr('The assistant sent an answer Cleanly could not read. Please try again.'));
   }
   const suggestions = list(raw.suggestions)
     .map((s) => {
@@ -147,16 +148,16 @@ function parseAdvice(raw: unknown, known: Set<string>, provider: AiProvider): Ai
 
 export async function askAi(question: string, context: AiContext): Promise<AiAdvice> {
   const q = typeof question === 'string' ? question.trim() : '';
-  if (!q) throw new Error('Type a question for the assistant first.');
-  if (q.length > MAX_QUESTION) throw new Error(`Please keep your question under ${MAX_QUESTION} characters.`);
+  if (!q) throw new Error(tr('Type a question for the assistant first.'));
+  if (q.length > MAX_QUESTION) throw new Error(tr('Please keep your question under {MAX_QUESTION} characters.', { MAX_QUESTION }));
 
   const { aiProvider } = await getSettings();
   const apiKey = await getApiKey(aiProvider);
   if (!apiKey) {
     throw new Error(
       aiProvider === 'claude'
-        ? 'Add your Claude API key in Settings to use the assistant.'
-        : 'Add your ChatGPT (OpenAI) API key in Settings to use the assistant.',
+        ? tr('Add your Claude API key in Settings to use the assistant.')
+        : tr('Add your ChatGPT (OpenAI) API key in Settings to use the assistant.'),
     );
   }
 

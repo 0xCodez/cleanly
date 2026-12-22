@@ -17,6 +17,7 @@ import {
   samePath,
   walk,
 } from './walk';
+import { tr } from '../../shared/i18n';
 
 type Progress = (p: ScanProgress) => void;
 
@@ -123,8 +124,8 @@ function winDefs(): Def[] {
   return [
     {
       id: 'win-temp',
-      name: 'Temporary files',
-      description: 'Leftovers from installers and apps. Anything touched in the last day is kept.',
+      name: tr('Temporary files'),
+      description: tr('Leftovers from installers and apps. Anything touched in the last day is kept.'),
       icon: 'file',
       safe: true,
       kind: 'cache',
@@ -133,8 +134,8 @@ function winDefs(): Def[] {
     },
     {
       id: 'win-system-temp',
-      name: 'Windows temp',
-      description: 'System-wide temporary files. Files Windows still uses are skipped.',
+      name: tr('Windows temp'),
+      description: tr('System-wide temporary files. Files Windows still uses are skipped.'),
       icon: 'gear',
       safe: true,
       kind: 'cache',
@@ -143,8 +144,8 @@ function winDefs(): Def[] {
     },
     {
       id: 'browser-cache',
-      name: 'Browser caches',
-      description: 'Chrome, Edge, Firefox and others rebuild these as you browse. Logins and history stay.',
+      name: tr('Browser caches'),
+      description: tr('Chrome, Edge, Firefox and others rebuild these as you browse. Logins and history stay.'),
       icon: 'globe',
       safe: true,
       kind: 'cache',
@@ -167,8 +168,8 @@ function winDefs(): Def[] {
     },
     {
       id: 'app-cache',
-      name: 'App caches',
-      description: 'Discord, Slack, Teams, Spotify, VS Code and Zoom rebuild these on their own.',
+      name: tr('App caches'),
+      description: tr('Discord, Slack, Teams, Spotify, VS Code and Zoom rebuild these on their own.'),
       icon: 'apps',
       safe: true,
       kind: 'cache',
@@ -191,8 +192,8 @@ function winDefs(): Def[] {
     },
     {
       id: 'crash-reports',
-      name: 'Crash dumps & error reports',
-      description: 'Memory dumps and error reports apps left behind after a crash.',
+      name: tr('Crash dumps & error reports'),
+      description: tr('Memory dumps and error reports apps left behind after a crash.'),
       icon: 'warning',
       safe: true,
       kind: 'cache',
@@ -207,18 +208,18 @@ function winDefs(): Def[] {
     },
     {
       id: 'win-update',
-      name: 'Windows Update downloads',
-      description: 'Update installers Windows already used. Removing them needs admin rights.',
+      name: tr('Windows Update downloads'),
+      description: tr('Update installers Windows already used. Removing them needs admin rights.'),
       icon: 'history',
       safe: false,
       kind: 'cache',
-      adminNote: 'Windows Update files need admin rights, so they were skipped',
+      adminNote: tr('Windows Update files need admin rights, so they were skipped'),
       roots: () => dirs([path.join(winDir, 'SoftwareDistribution', 'Download')]),
     },
     {
       id: 'dev-cache',
-      name: 'Developer caches',
-      description: 'npm, pip, Yarn, pnpm and Gradle caches. The next install downloads packages again.',
+      name: tr('Developer caches'),
+      description: tr('npm, pip, Yarn, pnpm and Gradle caches. The next install downloads packages again.'),
       icon: 'code',
       safe: false,
       kind: 'cache',
@@ -235,13 +236,13 @@ function winDefs(): Def[] {
     },
     {
       id: 'recycle-bin',
-      name: 'Recycle Bin',
-      description: 'Files you already deleted. Emptying it removes them permanently.',
+      name: tr('Recycle Bin'),
+      description: tr('Files you already deleted. Emptying it removes them permanently.'),
       icon: 'trash',
       safe: false,
       kind: 'recycle',
     },
-    oldDownloadsDef('Recycle Bin'),
+    oldDownloadsDef(tr('Recycle Bin')),
   ];
 }
 
@@ -265,8 +266,8 @@ function macDefs(): Def[] {
   return [
     {
       id: 'mac-caches',
-      name: 'User caches',
-      description: 'Apps keep these to load faster and rebuild them when needed.',
+      name: tr('User caches'),
+      description: tr('Apps keep these to load faster and rebuild them when needed.'),
       icon: 'layers',
       safe: true,
       kind: 'cache',
@@ -274,8 +275,8 @@ function macDefs(): Def[] {
     },
     {
       id: 'mac-logs',
-      name: 'Logs',
-      description: 'Diagnostic logs apps write over time. Nothing needs them to run.',
+      name: tr('Logs'),
+      description: tr('Diagnostic logs apps write over time. Nothing needs them to run.'),
       icon: 'doc',
       safe: true,
       kind: 'cache',
@@ -283,8 +284,8 @@ function macDefs(): Def[] {
     },
     {
       id: 'browser-cache',
-      name: 'Browser caches',
-      description: 'Chrome, Safari, Firefox and others rebuild these as you browse. Logins and history stay.',
+      name: tr('Browser caches'),
+      description: tr('Chrome, Safari, Firefox and others rebuild these as you browse. Logins and history stay.'),
       icon: 'globe',
       safe: true,
       kind: 'cache',
@@ -314,8 +315,8 @@ function macDefs(): Def[] {
     },
     {
       id: 'xcode',
-      name: 'Xcode leftovers',
-      description: 'DerivedData, old device support files and simulator caches. Xcode rebuilds them when needed.',
+      name: tr('Xcode leftovers'),
+      description: tr('DerivedData, old device support files and simulator caches. Xcode rebuilds them when needed.'),
       icon: 'chip',
       safe: false,
       kind: 'cache',
@@ -328,8 +329,8 @@ function macDefs(): Def[] {
     },
     {
       id: 'dev-cache',
-      name: 'Developer caches',
-      description: 'npm, Yarn, pnpm and pip caches. The next install downloads packages again.',
+      name: tr('Developer caches'),
+      description: tr('npm, Yarn, pnpm and pip caches. The next install downloads packages again.'),
       icon: 'code',
       safe: false,
       kind: 'cache',
@@ -345,14 +346,14 @@ function macDefs(): Def[] {
     },
     {
       id: 'trash',
-      name: 'Trash',
-      description: 'Files you already deleted. Emptying it removes them permanently.',
+      name: tr('Trash'),
+      description: tr('Files you already deleted. Emptying it removes them permanently.'),
       icon: 'trash',
       safe: false,
       kind: 'cache',
       roots: () => dirs([path.join(home(), '.Trash')]),
     },
-    oldDownloadsDef('Trash'),
+    oldDownloadsDef(tr('Trash')),
   ];
 }
 
@@ -360,8 +361,8 @@ function linuxDefs(): Def[] {
   return [
     {
       id: 'linux-cache',
-      name: 'User caches',
-      description: 'Apps keep these to load faster and rebuild them when needed.',
+      name: tr('User caches'),
+      description: tr('Apps keep these to load faster and rebuild them when needed.'),
       icon: 'layers',
       safe: true,
       kind: 'cache',
@@ -369,23 +370,23 @@ function linuxDefs(): Def[] {
     },
     {
       id: 'trash',
-      name: 'Trash',
-      description: 'Files you already deleted. Emptying it removes them permanently.',
+      name: tr('Trash'),
+      description: tr('Files you already deleted. Emptying it removes them permanently.'),
       icon: 'trash',
       safe: false,
       kind: 'cache',
       // info/ holds the .trashinfo records; leaving them would show ghost items in the file manager.
       roots: () => dirs([path.join(home(), '.local', 'share', 'Trash', 'files'), path.join(home(), '.local', 'share', 'Trash', 'info')]),
     },
-    oldDownloadsDef('Trash'),
+    oldDownloadsDef(tr('Trash')),
   ];
 }
 
 function oldDownloadsDef(binName: string): Def {
   return {
     id: 'old-downloads',
-    name: 'Old downloads',
-    description: `Files in Downloads you have not touched for 90+ days. They go to the ${binName}, so you can restore them.`,
+    name: tr('Old downloads'),
+    description: tr('Files in Downloads you have not touched for 90+ days. They go to the {binName}, so you can restore them.', { binName }),
     icon: 'down',
     safe: false,
     kind: 'downloads',
@@ -534,7 +535,7 @@ async function measureRecycleBin(): Promise<{ count: number; size: number }> {
 async function measure(def: Def, onTick: (current: string) => void): Promise<Measured> {
   if (def.kind === 'recycle') {
     const r = await measureRecycleBin();
-    return { size: r.size, count: r.count, locations: ['Recycle Bin'] };
+    return { size: r.size, count: r.count, locations: [tr('Recycle Bin')] };
   }
   if (def.kind === 'downloads') {
     const r = await findOldDownloads();
@@ -574,7 +575,7 @@ export async function scanJunk(progress: Progress): Promise<JunkCategory[]> {
       // a category that cannot be measured is simply not offered
     }
   }
-  progress({ task: 'junk', phase: 'Done', done: defs.length, total: defs.length });
+  progress({ task: 'junk', phase: tr('Done'), done: defs.length, total: defs.length });
   return found.sort((a, b) => b.size - a.size);
 }
 
@@ -650,7 +651,7 @@ export async function cleanJunk(ids: unknown, progress: Progress): Promise<Clean
         result.removed += r.removed;
         if (!r.ok) {
           result.failed++;
-          result.skipped.push('Some Recycle Bin items could not be removed');
+          result.skipped.push(tr('Some Recycle Bin items could not be removed'));
         }
         continue;
       }
@@ -660,8 +661,8 @@ export async function cleanJunk(ids: unknown, progress: Progress): Promise<Clean
         result.freed += r.freed;
         result.removed += r.removed;
         result.failed += r.failed;
-        result.skipped.push(...r.skipped.map((s) => `Old downloads: ${s}`));
-        if (r.removed > 0) result.skipped.push(`Old downloads went to the ${isWin ? 'Recycle Bin' : 'Trash'}, so you can restore them`);
+        result.skipped.push(...r.skipped.map((s) => tr('Old downloads: {s}', { s })));
+        if (r.removed > 0) result.skipped.push(tr('Old downloads went to the {trash}, so you can restore them', { trash: isWin ? tr('Recycle Bin') : tr('Trash') }));
         continue;
       }
       const tally: Tally = { freed: 0, removed: 0, locked: 0, denied: 0, refused: 0 };
@@ -675,13 +676,13 @@ export async function cleanJunk(ids: unknown, progress: Progress): Promise<Clean
       else deniedOther += tally.denied;
     } catch {
       result.failed++;
-      result.skipped.push(`${def.name} could not be cleaned`);
+      result.skipped.push(tr('{name} could not be cleaned', { name: def.name }));
     }
   }
 
-  if (locked) result.skipped.unshift(`${fmt(locked)} ${locked === 1 ? 'file' : 'files'} in use`);
-  if (deniedOther) result.skipped.push(`${fmt(deniedOther)} protected ${deniedOther === 1 ? 'file' : 'files'} left alone`);
-  if (refused) result.skipped.push(`${fmt(refused)} linked ${refused === 1 ? 'item' : 'items'} skipped for safety`);
-  progress({ task: 'clean', phase: 'Done', done: defs.length, total: defs.length });
+  if (locked) result.skipped.unshift(tr('{count} {count|file|files} in use', { count: fmt(locked) }));
+  if (deniedOther) result.skipped.push(tr('{count} protected {count|file|files} left alone', { count: fmt(deniedOther) }));
+  if (refused) result.skipped.push(tr('{count} linked {count|item|items} skipped for safety', { count: fmt(refused) }));
+  progress({ task: 'clean', phase: tr('Done'), done: defs.length, total: defs.length });
   return result;
 }

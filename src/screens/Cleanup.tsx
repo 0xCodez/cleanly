@@ -4,6 +4,7 @@ import { Icon } from '../components/Icon';
 import { CleanButton, Empty, Progress, ScreenHead } from '../components/ui';
 import { formatBytes, shortPath, splitBytes, sum } from '../lib/format';
 import { useStore } from '../state';
+import { tr } from '../../shared/i18n';
 import './files.css';
 
 const isPermanent = (c: JunkCategory) => /recycle|trash/i.test(`${c.id} ${c.name}`);
@@ -60,9 +61,9 @@ export default function Cleanup() {
     const extra = result.skipped.length
       ? ` · ${result.skipped.slice(0, 2).join(', ')}`
       : result.failed > 0
-        ? ` · ${result.failed} in use, skipped`
+        ? tr(' · {failed} in use, skipped', { failed: result.failed })
         : '';
-    toast(`Freed ${formatBytes(result.freed)}${extra}`);
+    toast(tr('Freed {size}{extra}', { size: formatBytes(result.freed), extra }));
   };
 
   const start = () => {
@@ -75,11 +76,11 @@ export default function Cleanup() {
 
   return (
     <div className="screen">
-      <ScreenHead title="Cleanup" sub="Caches, temp files and logs your apps rebuild on their own. Safe items are picked for you.">
+      <ScreenHead title={tr('Cleanup')} sub={tr('Caches, temp files and logs your apps rebuild on their own. Safe items are picked for you.')}>
         <div className="fx-head-actions">
           <button type="button" className="btn small" onClick={() => void smartScan()} disabled={scanning || cleaning}>
             {scanning ? <span className="spinner" /> : <Icon name="scan" />}
-            {scanning ? 'Scanning' : 'Rescan'}
+            {scanning ? tr('Scanning') : tr('Rescan')}
           </button>
         </div>
       </ScreenHead>
@@ -90,8 +91,8 @@ export default function Cleanup() {
             <span className="orb">
               <Icon name="broom" />
             </span>
-            <h3>Looking for junk</h3>
-            <p>{scanProg?.phase ?? 'Checking caches, temp folders and logs'}</p>
+            <h3>{tr('Looking for junk')}</h3>
+            <p>{scanProg?.phase ?? tr('Checking caches, temp folders and logs')}</p>
             <Progress value={scanProg && scanProg.total > 0 ? scanProg.done / scanProg.total : undefined} />
             {scanProg?.current && <div className="cur">{shortPath(scanProg.current, home)}</div>}
           </div>
@@ -100,9 +101,9 @@ export default function Cleanup() {
 
       {!junk && !scanning && (
         <section className="card-w rise">
-          <Empty icon="scan" title="No scan yet" text="Run a quick scan to see what can be cleaned.">
+          <Empty icon="scan" title={tr('No scan yet')} text={tr('Run a quick scan to see what can be cleaned.')}>
             <button type="button" className="btn primary" onClick={() => void smartScan()}>
-              <Icon name="scan" /> Scan now
+              <Icon name="scan" /> {tr('Scan now')}
             </button>
           </Empty>
         </section>
@@ -113,22 +114,22 @@ export default function Cleanup() {
           {scanning && (
             <div className="fx-strip">
               <span className="spinner" />
-              <span>{scanProg?.phase ?? 'Rescanning'}</span>
+              <span>{scanProg?.phase ?? tr('Rescanning')}</span>
               <Progress value={scanProg && scanProg.total > 0 ? scanProg.done / scanProg.total : undefined} />
             </div>
           )}
           <div className="fx-panel-head">
-            <h2>What we found</h2>
+            <h2>{tr('What we found')}</h2>
             <span className="fx-count">
-              {cleanable.length} of {items.length} have something to clean
+              {tr('{count} of {count2} have something to clean', { count: cleanable.length, count2: items.length })}
             </span>
             <span className="grow" />
             <button type="button" className="fx-link" onClick={toggleAll} disabled={!cleanable.length || cleaning}>
-              {allOn ? 'Select none' : 'Select all'}
+              {allOn ? tr('Select none') : tr('Select all')}
             </button>
           </div>
           {cleanable.length === 0 && !scanning ? (
-            <Empty icon="check" title="All clean" text="Nothing to remove right now. Check back in a few days." />
+            <Empty icon="check" title={tr('All clean')} text={tr('Nothing to remove right now. Check back in a few days.')} />
           ) : (
             <div className="list fx-list">
               {items.map((c) => {
@@ -152,12 +153,12 @@ export default function Cleanup() {
                       {perm && (
                         <span className="tag keep">
                           <Icon name="warning" />
-                          Permanent
+                          {tr('Permanent')}
                         </span>
                       )}
-                      {!empty && <span className={`tag ${c.safe ? 'safe' : 'review'}`}>{c.safe ? 'Safe' : 'Review'}</span>}
+                      {!empty && <span className={`tag ${c.safe ? 'safe' : 'review'}`}>{c.safe ? tr('Safe') : tr('Review##tag')}</span>}
                     </div>
-                    <span className="size">{empty ? 'Clean' : formatBytes(c.size)}</span>
+                    <span className="size">{empty ? tr('Clean##empty') : formatBytes(c.size)}</span>
                   </label>
                 );
               })}
@@ -168,23 +169,23 @@ export default function Cleanup() {
 
       {junk && cleanable.length > 0 && (
         confirming ? (
-          <div className="fx-dock" role="alertdialog" aria-label="Confirm cleanup">
+          <div className="fx-dock" role="alertdialog" aria-label={tr('Confirm cleanup')}>
             <span className={`chip-ico${hasPermanent ? ' warm' : ''}`}>
               <Icon name={hasPermanent ? 'warning' : 'broom'} />
             </span>
             <div className="grow">
-              <div className="fx-dock-q">Delete {formatBytes(total)} of caches and junk?</div>
+              <div className="fx-dock-q">{tr('Delete {size} of caches and junk?', { size: formatBytes(total) })}</div>
               {hasPermanent ? (
-                <div className="fx-dock-note warn">Includes emptying the Trash. That part can't be undone.</div>
+                <div className="fx-dock-note warn">{tr("Includes emptying the Trash. That part can't be undone.")}</div>
               ) : (
-                <div className="fx-dock-note">They rebuild themselves when apps need them.</div>
+                <div className="fx-dock-note">{tr('They rebuild themselves when apps need them.')}</div>
               )}
             </div>
             <button type="button" className="btn ghost" onClick={() => setConfirming(false)}>
-              Cancel
+              {tr('Cancel')}
             </button>
             <button type="button" className={`btn primary${hasPermanent ? ' danger' : ''}`} onClick={() => void run()} autoFocus>
-              Delete
+              {tr('Delete')}
             </button>
           </div>
         ) : (
@@ -192,17 +193,17 @@ export default function Cleanup() {
             <div className="grow">
               <div className="fx-dock-num">
                 {big.value}
-                <small>{big.unit} selected</small>
+                <small>{tr('{unit} selected', { unit: big.unit })}</small>
               </div>
               <div className="fx-dock-sub">
                 {cleaning
-                  ? cleanProg?.phase ?? 'Cleaning'
-                  : `${chosen.length} ${chosen.length === 1 ? 'category' : 'categories'} · ${files.toLocaleString()} items`}
+                  ? cleanProg?.phase ?? tr('Cleaning')
+                  : tr('{count} {count|category|categories} · {files} items', { count: chosen.length, files: files.toLocaleString() })}
               </div>
             </div>
             {cleaning && <Progress value={cleanProg && cleanProg.total > 0 ? cleanProg.done / cleanProg.total : undefined} />}
             <CleanButton
-              label={cleaning ? 'Cleaning' : done && !chosen.length ? 'Done' : 'Clean'}
+              label={cleaning ? tr('Cleaning') : done && !chosen.length ? tr('Done') : tr('Clean')}
               sub={formatBytes(total)}
               busy={cleaning}
               done={done && !chosen.length}

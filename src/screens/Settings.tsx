@@ -1,21 +1,22 @@
 import { useState } from 'react';
-import type { AiProvider, Background, Settings as SettingsData, Theme } from '../../shared/types';
+import type { AiProvider, Background, LanguagePref, Settings as SettingsData, Theme } from '../../shared/types';
 import { api } from '../api';
 import { BrandMark, Icon } from '../components/Icon';
 import { ScreenHead, Segmented, Toggle } from '../components/ui';
 import { useStore } from '../state';
+import { tr, type Message } from '../../shared/i18n';
 import './system.css';
 
 type Patch = Partial<Omit<SettingsData, 'hasClaudeKey' | 'hasOpenAiKey'>>;
 
-const BACKGROUNDS: { value: Background; label: string }[] = [
+const BACKGROUNDS: { value: Background; label: Message }[] = [
   { value: 'mist', label: 'Mist' },
   { value: 'grid', label: 'Grid' },
   { value: 'dots', label: 'Dots' },
   { value: 'grain', label: 'Grain' },
 ];
 
-const THEMES: { value: Theme; label: string }[] = [
+const THEMES: { value: Theme; label: Message }[] = [
   { value: 'light', label: 'Light' },
   { value: 'dark', label: 'Dark' },
   { value: 'system', label: 'System' },
@@ -46,11 +47,11 @@ function KeyRow({ id, name, keyUrl, has }: { id: AiProvider; name: string; keyUr
     setBusy(true);
     try {
       await setApiKey(id, value);
-      toast(value ? `${name} key saved` : `${name} key removed`);
+      toast(value ? tr('{name} key saved', { name }) : tr('{name} key removed', { name }));
       setEditing(false);
       setKey('');
     } catch (e) {
-      toast(e instanceof Error ? e.message : 'Could not update the key', 'err');
+      toast(e instanceof Error ? e.message : tr('Could not update the key'), 'err');
     } finally {
       setBusy(false);
     }
@@ -64,20 +65,20 @@ function KeyRow({ id, name, keyUrl, has }: { id: AiProvider; name: string; keyUr
         </span>
         <div className="grow">
           <b>{name}</b>
-          <small>{has ? 'Key saved on this computer' : 'No key yet'}</small>
+          <small>{has ? tr('Key saved on this computer') : tr('No key yet')}</small>
         </div>
-        <span className={`tag${has ? ' safe' : ''}`}>{has ? 'Connected' : 'Not set'}</span>
+        <span className={`tag${has ? ' safe' : ''}`}>{has ? tr('Connected') : tr('Not set')}</span>
         {busy && !editing ? (
           <span className="spinner" />
         ) : (
           !editing && (
             <>
               <button type="button" className="btn small" onClick={() => setEditing(true)}>
-                {has ? 'Replace' : 'Add key'}
+                {has ? tr('Replace') : tr('Add key')}
               </button>
               {has && (
                 <button type="button" className="btn small ghost danger" onClick={() => void apply(null)}>
-                  Remove
+                  {tr('Remove')}
                 </button>
               )}
             </>
@@ -92,27 +93,27 @@ function KeyRow({ id, name, keyUrl, has }: { id: AiProvider; name: string; keyUr
             autoFocus
             autoComplete="off"
             spellCheck={false}
-            placeholder={`Paste your ${name} key`}
+            placeholder={tr('Paste your {name} key', { name })}
             value={key}
             onChange={(e) => setKey(e.target.value)}
             onKeyDown={(e) => {
               if (e.key === 'Enter' && key.trim()) void apply(key.trim());
               if (e.key === 'Escape') setEditing(false);
             }}
-            aria-label={`${name} API key`}
+            aria-label={tr('{name} API key', { name })}
           />
           <button type="button" className="btn small primary" disabled={busy || !key.trim()} onClick={() => void apply(key.trim())}>
-            {busy ? <span className="spinner on-ink" style={{ width: 14, height: 14 }} /> : 'Save'}
+            {busy ? <span className="spinner on-ink" style={{ width: 14, height: 14 }} /> : tr('Save')}
           </button>
           <button type="button" className="btn small ghost" onClick={() => setEditing(false)} disabled={busy}>
-            Cancel
+            {tr('Cancel')}
           </button>
           <button
             type="button"
             className="sy-link"
-            onClick={() => api.openExternal(keyUrl).catch(() => toast('Could not open the browser', 'err'))}
+            onClick={() => api.openExternal(keyUrl).catch(() => toast(tr('Could not open the browser'), 'err'))}
           >
-            Get a key
+            {tr('Get a key')}
             <Icon name="arrow" />
           </button>
         </div>
@@ -122,7 +123,7 @@ function KeyRow({ id, name, keyUrl, has }: { id: AiProvider; name: string; keyUr
 }
 
 export default function Settings() {
-  const { settings, updateSettings, system, go, toast } = useStore();
+  const { settings, updateSettings, system, go, toast, cleaning } = useStore();
   const [saving, setSaving] = useState<string | null>(null);
 
   const save = async (field: string, patch: Patch) => {
@@ -130,7 +131,7 @@ export default function Settings() {
     try {
       await updateSettings(patch);
     } catch (e) {
-      toast(e instanceof Error ? e.message : 'Could not save the setting', 'err');
+      toast(e instanceof Error ? e.message : tr('Could not save the setting'), 'err');
     } finally {
       setSaving(null);
     }
@@ -141,10 +142,10 @@ export default function Settings() {
   if (!settings) {
     return (
       <div className="screen">
-        <ScreenHead title="Settings" />
+        <ScreenHead title={tr('Settings')} />
         <div className="card-w sy-center">
           <span className="spinner" />
-          Loading your settings
+          {tr('Loading your settings')}
         </div>
       </div>
     );
@@ -154,7 +155,7 @@ export default function Settings() {
 
   return (
     <div className="screen">
-      <ScreenHead title="Settings" sub="Make Cleanly feel like yours. Changes save right away." />
+      <ScreenHead title={tr('Settings')} sub={tr('Make Cleanly feel like yours. Changes save right away.')} />
 
       <div className="sy-settings sy-stagger">
         <section className="card-w panel">
@@ -162,27 +163,46 @@ export default function Settings() {
             <span className="chip-ico">
               <Icon name="layers" />
             </span>
-            <h2>Appearance</h2>
+            <h2>{tr('Appearance')}</h2>
           </div>
           <div className="sy-opt">
             <div className="grow">
-              <b>Theme</b>
-              <small>{settings.theme === 'system' ? 'Follows your system, light or dark' : `Always ${settings.theme}`}</small>
+              <b>{tr('Theme')}</b>
+              <small>{settings.theme === 'system' ? tr('Follows your system, light or dark') : tr(settings.theme === 'dark' ? 'Always dark' : 'Always light')}</small>
             </div>
             {spin('theme')}
-            <Segmented<Theme> label="Theme" value={settings.theme} options={THEMES} onChange={(v) => void save('theme', { theme: v })} />
+            <Segmented<Theme> label={tr('Theme')} value={settings.theme} options={THEMES.map((o) => ({ ...o, label: tr(o.label) }))} onChange={(v) => void save('theme', { theme: v })} />
+          </div>
+          <div className="sy-opt">
+            <div className="grow">
+              <b>{tr('Language')}</b>
+              <small>{tr(settings.language === 'system' ? 'Follows your system language' : 'Always this language')}</small>
+            </div>
+            {spin('language')}
+            <Segmented<LanguagePref>
+              label={tr('Language')}
+              value={settings.language}
+              // each language keeps its own name, so it can be found from any other one
+              options={[
+                { value: 'system', label: tr('System') },
+                { value: 'en', label: 'English' },
+                { value: 'ja', label: '日本語' },
+              ]}
+              disabled={cleaning}
+              onChange={(v) => void save('language', { language: v })}
+            />
           </div>
           <div className="sy-opt col">
             <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
               <div className="grow">
-                <b>Background</b>
-                <small>The canvas behind every screen</small>
+                <b>{tr('Background')}</b>
+                <small>{tr('The canvas behind every screen')}</small>
               </div>
               {spin('background')}
               <Segmented<Background>
-                label="Background"
+                label={tr('Background')}
                 value={settings.background}
-                options={BACKGROUNDS}
+                options={BACKGROUNDS.map((o) => ({ ...o, label: tr(o.label) }))}
                 onChange={(v) => void save('background', { background: v })}
               />
             </div>
@@ -196,7 +216,7 @@ export default function Settings() {
                   aria-pressed={settings.background === b.value}
                   onClick={() => void save('background', { background: b.value })}
                 >
-                  <span>{b.label}</span>
+                  <span>{tr(b.label)}</span>
                 </button>
               ))}
             </div>
@@ -208,37 +228,37 @@ export default function Settings() {
             <span className="chip-ico">
               <Icon name="broom" />
             </span>
-            <h2>Cleaning</h2>
+            <h2>{tr('Cleaning##section')}</h2>
           </div>
           <div className="sy-opt">
             <div className="grow">
-              <b>Ask before cleaning</b>
-              <small>Show what will be removed and wait for your OK</small>
+              <b>{tr('Ask before cleaning')}</b>
+              <small>{tr('Show what will be removed and wait for your OK')}</small>
             </div>
             {spin('confirm')}
             <Toggle
               checked={settings.confirmBeforeClean}
-              label="Ask before cleaning"
+              label={tr('Ask before cleaning')}
               onChange={(v) => void save('confirm', { confirmBeforeClean: v })}
             />
           </div>
           <div className="sy-opt col">
             <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
               <div className="grow">
-                <b>Large file size</b>
-                <small>Files bigger than this show up in Large Files</small>
+                <b>{tr('Large file size')}</b>
+                <small>{tr('Files bigger than this show up in Large Files')}</small>
               </div>
               {spin('large')}
             </div>
             <Segmented<SizeOpt>
-              label="Large file size"
+              label={tr('Large file size')}
               value={sizeValue}
               options={SIZES.map((s) => ({ value: s, label: s === '1000' ? '1 GB' : `${s} MB` }))}
               onChange={(v) => void save('large', { largeFileMinMb: Number(v) })}
             />
           </div>
           <p className="sy-note" style={{ margin: '6px 0 0' }}>
-            Caches and temporary files are deleted for good. Your own files always go to the Trash, so you can restore them.
+            {tr('Caches and temporary files are deleted for good. Your own files always go to the Trash, so you can restore them.')}
           </p>
         </section>
 
@@ -247,11 +267,11 @@ export default function Settings() {
             <span className="chip-ico">
               <Icon name="assist" />
             </span>
-            <h2>Assistant</h2>
+            <h2>{tr('Assistant')}</h2>
             <span style={{ flex: 1 }} />
             {spin('provider')}
             <Segmented<AiProvider>
-              label="Assistant provider"
+              label={tr('Assistant provider')}
               value={settings.aiProvider}
               options={PROVIDERS.map((p) => ({ value: p.id, label: p.name }))}
               onChange={(v) => void save('provider', { aiProvider: v })}
@@ -262,7 +282,7 @@ export default function Settings() {
           ))}
           <p className="sy-privacy" style={{ margin: '8px 0 0' }}>
             <Icon name="shield" />
-            Only file names, paths and sizes are shared — never file contents.
+            {tr('Only file names, paths and sizes are shared — never file contents.')}
           </p>
         </section>
 
@@ -272,20 +292,20 @@ export default function Settings() {
             <div className="grow">
               <h3>cleanly</h3>
               <p className="mono">
-                {system ? `Version ${system.appVersion} · ${osLabel(system.platform, system.osVersion)} · ${system.arch}` : 'Reading version'}
+                {system ? tr('Version {appVersion} · {value} · {arch}', { appVersion: system.appVersion, value: osLabel(system.platform, system.osVersion), arch: system.arch }) : tr('Reading version')}
               </p>
               <span className="sy-love">
                 <Icon name="heart" />
-                Made with care, so your computer stays light.
+                {tr('Made with care, so your computer stays light.')}
               </span>
             </div>
             <button type="button" className="btn" onClick={() => go('feedback')}>
               <Icon name="chat" />
-              Send feedback
+              {tr('Send feedback')}
             </button>
             <button type="button" className="btn primary" onClick={() => go('support')}>
               <Icon name="heart" style={{ color: '#ff8fc8' }} />
-              Leave a tip
+              {tr('Leave a tip')}
             </button>
           </div>
         </section>

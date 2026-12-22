@@ -5,6 +5,7 @@ import path from 'node:path';
 import type { CleanResult } from '../../shared/types';
 import { dataDriveMounts } from './disk';
 import { dirSize, isInside, knownFolders, mapLimit, samePath, walk } from './walk';
+import { tr } from '../../shared/i18n';
 
 const isWin = process.platform === 'win32';
 const isMac = process.platform === 'darwin';
@@ -164,7 +165,7 @@ async function resolveSafe(p: string, drives: Drives): Promise<Verdict> {
   }
 }
 
-const plural = (n: number, one: string, many: string) => `${n.toLocaleString('en-US')} ${n === 1 ? one : many}`;
+const fmt = (n: number) => n.toLocaleString('en-US');
 
 /** Moves the user's own files to the system Trash so they can be restored. */
 export async function trashPaths(paths: unknown): Promise<CleanResult> {
@@ -209,10 +210,10 @@ export async function trashPaths(paths: unknown): Promise<CleanResult> {
   }
 
   result.failed = blocked + locked + errors;
-  if (locked) result.skipped.push(`${plural(locked, 'item is', 'items are')} in use`);
-  if (blocked) result.skipped.push(`${plural(blocked, 'item', 'items')} blocked for safety`);
-  if (errors) result.skipped.push(`${plural(errors, 'item', 'items')} could not be moved to the Trash`);
-  if (gone) result.skipped.push(`${plural(gone, 'item was', 'items were')} already gone`);
+  if (locked) result.skipped.push(tr('{count} {count|item is|items are} in use', { count: fmt(locked) }));
+  if (blocked) result.skipped.push(tr('{count} {count|item|items} blocked for safety', { count: fmt(blocked) }));
+  if (errors) result.skipped.push(tr('{count} {count|item|items} could not be moved to the Trash', { count: fmt(errors) }));
+  if (gone) result.skipped.push(tr('{count} {count|item was|items were} already gone', { count: fmt(gone) }));
   return result;
 }
 
